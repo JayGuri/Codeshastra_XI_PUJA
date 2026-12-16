@@ -21,7 +21,7 @@ from ..schemas import (
     TripSummary,
     VersionOut,
 )
-from ..security import check_quota, current_user, record_usage
+from ..security import current_user, reserve_quota
 from ..services.llm import LLMError
 from ..services.photos import delete_files
 from ..services.planner import PlanningError
@@ -113,11 +113,10 @@ def create_trip(body: TripRequest, request: Request, user: User = Depends(curren
                 db: Session = Depends(get_db)):
     require_llm(request)
     validate_request(body, request)
-    check_quota(db, user, "generation", request.app.state.settings.generations_per_day)
+    reserve_quota(db, user, "generation", request.app.state.settings.generations_per_day)
     trip = Trip(owner_id=user.id, title=f"{body.destination} trip", status="generating",
                 request=body.model_dump(mode="json"), progress=Progress().model_dump())
     db.add(trip)
-    record_usage(db, user, "generation")
     db.commit()
     start_generation(request, trip.id)
     return trip_out(db, trip)
@@ -169,9 +168,8 @@ def retry_trip(trip_id: str, request: Request, user: User = Depends(current_user
     trip = owned_trip(db, trip_id, user)
     if trip.status != "failed":
         raise ApiError(409, "not_failed", "Only failed plans can be retried")
-    check_quota(db, user, "generation", request.app.state.settings.generations_per_day)
+    reserve_quota(db, user, "generation", request.app.state.settings.generations_per_day)
     trip.status, trip.error, trip.progress = "generating", None, Progress().model_dump()
-    record_usage(db, user, "generation")
     db.commit()
     start_generation(request, trip.id)
     return trip_out(db, trip)
@@ -194,12 +192,10 @@ async def refine_trip(trip_id: str, body: MessageIn, request: Request, user: Use
     trip = owned_trip(db, trip_id, user)
     if trip.status != "ready":
         raise ApiError(409, "not_ready", "Wait for the plan to finish before refining it")
-    check_quota(db, user, "refinement", request.app.state.settings.refinements_per_day)
+    reserve_quota(db, user, "refinement", request.app.state.settings.refinements_per_day)
     itin = current_itinerary(db, trip)
     history = [(m.role, m.content) for m in db.scalars(
         select(TripMessage).where(TripMessage.trip_id == trip.id).order_by(TripMessage.created_at))]
-    record_usage(db, user, "refinement")
-    db.commit()
     try:
         reply, updated = await request.app.state.planner.refine(
             TripRequest.model_validate(trip.request), itin, body.content, history)

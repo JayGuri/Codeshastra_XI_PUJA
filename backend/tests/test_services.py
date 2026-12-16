@@ -1,0 +1,98 @@
+import json
+from datetime import date
+
+import httpx
+import pytest
+import respx
+
+from app.config import Settings
+from app.schemas import DayDraft
+from app.services.guide import trim
+from app.services.llm import LLM, LLMError, inline_refs
+from app.services.weather import daily_weather
+
+S = dict(_env_file=None, llm_model="m", llm_api_key="k")
+ITEM = {"start_time": "9:00", "duration_minutes": 60, "title": "t", "place_name": "p", "category": "sight",
+        "description": "d", "est_cost_per_person": 1}
+
+
+def test_inline_refs_removes_defs():
+    schema = inline_refs(DayDraft.model_json_schema())
+    assert "$defs" not in json.dumps(schema) and "$ref" not in json.dumps(schema)
+
+
+@respx.mock
+async def test_anthropic_forced_tool_call():
+    route = respx.post("https://api.anthropic.com/v1/messages").respond(json={
+        "content": [{"type": "tool_use", "name": "day_plan", "input": {"items": [ITEM, ITEM]}}], "usage": {}})
+    async with httpx.AsyncClient() as http:
+        out = await LLM(Settings(llm_provider="anthropic", **S), http).json("sys", "user", DayDraft, "day_plan")
+    body = json.loads(route.calls[0].request.content)
+    assert body["tool_choice"] == {"type": "tool", "name": "day_plan"}
+    assert route.calls[0].request.headers["x-api-key"] == "k"
+    assert out.items[0].start_time == "09:00"
+
+
+@respx.mock
+async def test_openai_compatible_repairs_invalid_output_once():
+    bad = {"choices": [{"message": {"content": '{"items": []}'}}]}
+    good = {"choices": [{"message": {"content": "```json\n" + json.dumps({"items": [ITEM, ITEM]}) + "\n```"}}]}
+    route = respx.post("http://ollama/v1/chat/completions").mock(side_effect=[
+        httpx.Response(200, json=bad), httpx.Response(200, json=good)])
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="http://ollama/v1", **S), http)
+        out = await llm.json("sys", "user", DayDraft, "day_plan")
+    assert len(out.items) == 2
+    second = json.loads(route.calls[1].request.content)
+    assert "previous answer was invalid" in second["messages"][1]["content"]
+    assert second["response_format"]["type"] == "json_schema"
+
+
+@respx.mock
+async def test_llm_gives_up_after_client_error():
+    respx.post("http://ollama/v1/chat/completions").respond(401, json={})
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="http://ollama/v1", **S), http)
+        with pytest.raises(LLMError):
+            await llm.json("sys", "user", DayDraft, "day_plan")
+
+
+@respx.mock
+async def test_weather_uses_archive_for_far_future_dates():
+    route = respx.get("https://archive-api.open-meteo.com/v1/archive").respond(json={"daily": {
+        "time": ["2026-03-02"], "weather_code": [61], "temperature_2m_max": [20.0],
+        "temperature_2m_min": [10.0], "precipitation_sum": [3.2]}})
+    async with httpx.AsyncClient() as http:
+        out = await daily_weather(http, Settings(_env_file=None), 1, 2, date(2027, 3, 1), date(2027, 3, 1),
+                                  today=date(2026, 12, 16))
+    assert route.calls[0].request.url.params["start_date"] == "2026-03-02"
+    w = out[date(2027, 3, 1)]
+    assert w.summary == "Light rain" and w.source == "historical"
+
+
+@respx.mock
+async def test_weather_failure_is_graceful():
+    respx.get("https://api.open-meteo.com/v1/forecast").mock(side_effect=httpx.ConnectTimeout("x"))
+    async with httpx.AsyncClient() as http:
+        out = await daily_weather(http, Settings(_env_file=None), 1, 2, date(2026, 12, 20), date(2026, 12, 21),
+                                  today=date(2026, 12, 16))
+    assert out == {}
+
+
+def test_guide_trim_keeps_useful_sections():
+    text = "Intro.\n== History ==\nOld stuff\n== See ==\nHawa Mahal\n=== Forts ===\nAmber\n== Go next ==\nAgra"
+    out = trim(text)
+    assert "Hawa Mahal" in out and "Amber" in out and "Old stuff" not in out and "Agra" not in out
+
+
+def test_migrations_round_trip(tmp_path):
+    from alembic import command
+
+    from app.main import Config, Path  # reuse the same config wiring
+
+    cfg = Config(str(Path("alembic.ini").resolve()))
+    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{tmp_path / 'm.db'}")
+    cfg.attributes["configure_logger"] = False
+    command.upgrade(cfg, "head")
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")

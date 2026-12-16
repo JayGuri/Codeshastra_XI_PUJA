@@ -183,7 +183,8 @@ def leave(listing_id: str, user: User = Depends(current_user), db: Session = Dep
 def clone(listing_id: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
     listing = _get(db, listing_id)
     itin = Itinerary.model_validate(listing.itinerary_snapshot)
-    source = listing.trip.request
+    # The organizer's private notes are not part of what they published.
+    source = {**listing.trip.request, "notes": ""}
     trip = Trip(owner_id=user.id, title=itin.title, status="ready", request=source,
                 progress=Progress(stage="done", message="Copied from the community",
                                   completed_days=len(itin.days), total_days=len(itin.days)).model_dump())

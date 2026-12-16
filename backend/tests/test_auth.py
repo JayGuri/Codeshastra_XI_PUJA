@@ -1,5 +1,7 @@
 from tests.conftest import other_client, register
 
+GOOD = {"email": "a@example.com", "password": "correct-horse"}
+
 
 def test_register_sets_session_and_me(client):
     user = register(client)
@@ -27,7 +29,7 @@ def test_login_logout_and_wrong_password(app, client):
     client.post("/api/auth/logout")
     assert client.get("/api/auth/me").status_code == 401
     assert client.post("/api/auth/login", json={"email": "a@example.com", "password": "nope"}).status_code == 401
-    assert client.post("/api/auth/login", json={"email": "a@example.com", "password": "correct-horse"}).status_code == 200
+    assert client.post("/api/auth/login", json=GOOD).status_code == 200
     assert client.get("/api/auth/me").status_code == 200
 
 
@@ -42,7 +44,7 @@ def test_logout_revokes_token_server_side(app, client):
 
 def test_login_throttled_after_repeated_failures(client):
     register(client, email="t@example.com")
-    for _ in range(5):
+    for _ in range(10):
         client.post("/api/auth/login", json={"email": "t@example.com", "password": "wrong"})
     r = client.post("/api/auth/login", json={"email": "t@example.com", "password": "correct-horse"})
     assert r.status_code == 429
@@ -57,7 +59,7 @@ def test_cross_origin_writes_blocked(client):
 def test_delete_account_removes_data(client, ready_trip):
     assert client.delete("/api/auth/me").status_code == 204
     assert client.get("/api/auth/me").status_code == 401
-    assert client.post("/api/auth/login", json={"email": "a@example.com", "password": "correct-horse"}).status_code == 401
+    assert client.post("/api/auth/login", json=GOOD).status_code == 401
 
 
 def test_health_and_meta(client):

@@ -99,7 +99,7 @@ class Trip(Base):
 
     owner: Mapped[User] = relationship(lazy="joined")
     listing: Mapped["Listing | None"] = relationship(
-        back_populates="trip", passive_deletes=True, lazy="selectin"
+        back_populates="trip", cascade="all, delete-orphan", passive_deletes=True, lazy="selectin"
     )
 
 
@@ -154,7 +154,7 @@ class Listing(Base):
     trip: Mapped[Trip] = relationship(back_populates="listing")
     organizer: Mapped[User] = relationship(lazy="joined")
     members: Mapped[list["ListingMember"]] = relationship(
-        passive_deletes=True, lazy="selectin"
+        cascade="all, delete-orphan", passive_deletes=True, lazy="selectin"
     )
 
 
@@ -181,7 +181,7 @@ class JournalEntry(Base):
     created_at: Mapped[datetime] = mapped_column(Timestamp, default=utcnow)
 
     photos: Mapped[list["Photo"]] = relationship(
-        passive_deletes=True, lazy="selectin", order_by="Photo.created_at"
+        cascade="all, delete-orphan", passive_deletes=True, lazy="selectin", order_by="Photo.created_at"
     )
 
 

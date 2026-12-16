@@ -19,7 +19,7 @@ from ..services.photos import delete_files
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-_per_account = LoginThrottle(max_failures=5, window_s=900)
+_per_account = LoginThrottle(max_failures=10, window_s=900)  # keyed by email: IP rotation doesn't help
 _per_ip = LoginThrottle(max_failures=30, window_s=900)
 
 
@@ -47,7 +47,7 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     email = body.email.lower()
     ip = request.client.host if request.client else "unknown"
-    account_key = f"{ip}|{email}"
+    account_key = f"email:{email}"
     _per_account.check(account_key)
     _per_ip.check(ip)
 

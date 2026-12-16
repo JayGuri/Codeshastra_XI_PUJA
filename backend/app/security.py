@@ -2,6 +2,7 @@
 
 import hashlib
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from datetime import timedelta
@@ -126,6 +127,20 @@ class LoginThrottle:
 # ── AI quotas ──────────────────────────────────────────────────────────────────
 
 
+_quota_lock = threading.Lock()
+
+
+def reserve_quota(db: Session, user: User, kind: str, limit: int) -> None:
+    """Atomically check the daily quota and record one use (commits).
+
+    ponytail: process-wide lock; with several API processes use a DB row lock instead.
+    """
+    with _quota_lock:
+        check_quota(db, user, kind, limit)
+        db.add(UsageEvent(user_id=user.id, kind=kind))
+        db.commit()
+
+
 def check_quota(db: Session, user: User, kind: str, limit: int) -> None:
     since = utcnow() - timedelta(days=1)
     used = db.scalar(
@@ -143,6 +158,3 @@ def check_quota(db: Session, user: User, kind: str, limit: int) -> None:
             429, "rate_limited", f"You've used today's {limit} {noun}. Try again tomorrow."
         )
 
-
-def record_usage(db: Session, user: User, kind: str) -> None:
-    db.add(UsageEvent(user_id=user.id, kind=kind))
