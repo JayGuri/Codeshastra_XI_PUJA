@@ -11,4 +11,6 @@ USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
 # Single process on purpose: generation jobs run in-process (see ARCHITECTURE.md §7).
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# Trust X-Forwarded-For only from the proxy network (uvicorn reads FORWARDED_ALLOW_IPS).
+ENV FORWARDED_ALLOW_IPS=127.0.0.1

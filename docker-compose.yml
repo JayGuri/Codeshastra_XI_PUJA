@@ -10,6 +10,7 @@ services:
     environment:
       ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost:3000}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}   # set true behind HTTPS
+      FORWARDED_ALLOW_IPS: 172.28.0.0/16        # only the compose network (the frontend proxy)
     volumes:
       - puja-data:/data
     extra_hosts:
@@ -30,3 +31,9 @@ services:
 
 volumes:
   puja-data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

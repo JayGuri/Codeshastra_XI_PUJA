@@ -1,5 +1,3 @@
-import time
-
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -21,11 +19,12 @@ from ..services.photos import delete_files
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-# Hard limits per (ip, email) and per ip. Failures against one email from anywhere only slow
-# login down, so an attacker can't lock the real owner out by filling the counter.
+# Tight limit per (ip, email), looser per ip, and a high per-email ceiling that stops distributed
+# guessing. Trade-off: an attacker can lock an email out for up to 15 minutes by burning 20
+# attempts; a CAPTCHA after a few failures would remove that, at the cost of a third-party service.
 _per_account = LoginThrottle(max_failures=5, window_s=900)
 _per_ip = LoginThrottle(max_failures=30, window_s=900)
-_per_email = LoginThrottle(max_failures=10, window_s=900)
+_per_email = LoginThrottle(max_failures=20, window_s=900)
 
 
 def to_user_out(user: User) -> UserOut:
@@ -55,8 +54,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
     account_key, email_key = f"{ip}|{email}", f"email:{email}"
     _per_account.check(account_key)
     _per_ip.check(ip)
-    if _per_email.exceeded(email_key):
-        time.sleep(2)  # endpoint runs in a worker thread
+    _per_email.check(email_key)
 
     user = db.scalar(select(User).where(User.email == email))
     if not verify_password(user.password_hash if user else None, body.password):
