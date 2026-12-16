@@ -1,0 +1,69 @@
+from tests.conftest import other_client, register
+
+GOOD = {"email": "a@example.com", "password": "correct-horse"}
+
+
+def test_register_sets_session_and_me(client):
+    user = register(client)
+    assert user["email"] == "a@example.com"
+    assert "puja_session" in client.cookies
+    assert client.get("/api/auth/me").json()["id"] == user["id"]
+
+
+def test_duplicate_email_is_case_insensitive(client):
+    register(client)
+    r = client.post("/api/auth/register", json={"email": "A@Example.com", "name": "X", "password": "another-pass"})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "email_taken"
+
+
+def test_validation_errors_do_not_echo_password(client):
+    r = client.post("/api/auth/register", json={"email": "bad", "name": "", "password": "short-pw"})
+    assert r.status_code == 422
+    assert "short-pw" not in r.text
+    fields = {d["field"] for d in r.json()["error"]["details"]}
+    assert {"email", "name"} <= fields
+
+
+def test_login_logout_and_wrong_password(app, client):
+    register(client)
+    client.post("/api/auth/logout")
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.post("/api/auth/login", json={"email": "a@example.com", "password": "nope"}).status_code == 401
+    assert client.post("/api/auth/login", json=GOOD).status_code == 200
+    assert client.get("/api/auth/me").status_code == 200
+
+
+def test_logout_revokes_token_server_side(app, client):
+    register(client)
+    token = client.cookies.get("puja_session")
+    client.post("/api/auth/logout")
+    with other_client(app) as c2:
+        c2.cookies.set("puja_session", token)
+        assert c2.get("/api/auth/me").status_code == 401
+
+
+def test_login_throttled_after_repeated_failures(client):
+    register(client, email="t@example.com")
+    for _ in range(10):
+        client.post("/api/auth/login", json={"email": "t@example.com", "password": "wrong"})
+    r = client.post("/api/auth/login", json={"email": "t@example.com", "password": "correct-horse"})
+    assert r.status_code == 429
+
+
+def test_cross_origin_writes_blocked(client):
+    r = client.post("/api/auth/register", headers={"Origin": "https://evil.example"},
+                    json={"email": "e@example.com", "name": "E", "password": "correct-horse"})
+    assert r.status_code == 403
+
+
+def test_delete_account_removes_data(client, ready_trip):
+    assert client.delete("/api/auth/me").status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.post("/api/auth/login", json=GOOD).status_code == 401
+
+
+def test_health_and_meta(client):
+    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/health/ready").json()["llm_configured"] is True
+    meta = client.get("/api/meta").json()
+    assert "INR" in meta["currencies"] and meta["limits"]["max_trip_days"] == 14
