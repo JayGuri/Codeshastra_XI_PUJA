@@ -45,29 +45,29 @@ Ollama model works with none.
 
 ## 3. Backend layout
 
-```
+```text
 backend/
   app/
-    main.py            app factory, middleware (request id, CSRF origin check, errors), routers
-    config.py          pydantic-settings; every env var documented in .env.example
-    db.py              engine, session dependency
-    models.py          SQLAlchemy models
-    schemas/           Pydantic request/response + itinerary schemas
-    security.py        password hashing, sessions, current-user dependency
-    routers/           auth, trips, community, journal, meta, health
+    main.py            app factory: settings, migrations at startup, stale-job recovery,
+                       shared HTTP client, request id + JSON logs, Origin check, security headers
+    config.py          pydantic-settings; every variable documented in .env.example
+    db.py              engine (SQLite WAL + foreign keys), session dependency
+    models.py          SQLAlchemy models (UTC-aware timestamps)
+    schemas.py         API contract + itinerary + lenient LLM "draft" models
+    errors.py          one error shape, no internals in responses
+    security.py        argon2id, hashed session tokens, login throttling, atomic AI quotas
+    routers/           auth, trips (incl. refinement, versions, sharing), community, journal, meta
     services/
-      llm.py           provider adapters + JSON-schema structured output + retries
-      geo.py           geocoding with DB cache, polite rate limiting
-      weather.py       Open-Meteo forecast / archive
+      llm.py           Anthropic + OpenAI-compatible adapters, $ref inlining, retries, repair retry
+      geo.py           Nominatim (1 req/s) + Photon, DB cache; GeoUnavailable ≠ not found
+      weather.py       Open-Meteo forecast / archive, WMO codes
       guide.py         Wikivoyage extract, section-aware trimming
-      planner.py       generation + refinement pipeline
-      prompts.py       all prompt text in one place
-      validation.py    post-generation checks: dates, times, verification, budget
-      ratelimit.py     per-user quotas (DB-backed) and login throttling
-      photos.py        upload validation + re-encode
+      prompts.py       all prompt text; untrusted text fenced in <data> blocks
+      planner.py       generation + refinement pipeline, time fixing, de-duplication, budget, warnings
+      photos.py        capped reads, Pillow decode, WebP re-encode without metadata
   migrations/          Alembic
-  tests/               pytest (unit, API, pipeline with fake LLM + mocked HTTP)
-  evals/               itinerary quality evaluation harness + cases
+  tests/               pytest: API, auth, authz, pipeline with fake LLM, wire formats, migrations
+  evals/               live quality evaluation (cases.json → metrics report)
 ```
 
 ## 4. Data model
