@@ -1,0 +1,211 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { ItineraryView } from "@/components/ItineraryView";
+import { ProgressView } from "@/components/ProgressView";
+import { RequireAuth } from "@/components/RequireAuth";
+import { panelProps, Tabs } from "@/components/Tabs";
+import { TripMap } from "@/components/TripMap";
+import { DeleteTripDialog, PublishDialog, RefineChat, RenameDialog, ShareDialog, VersionsDialog } from "@/components/TripTools";
+import { Alert, Badge, Button, ButtonLink, cx, EmptyState, ErrorState, LoadingBlock } from "@/components/ui";
+import { api, ApiError, errorMessage, type TripOut } from "@/lib/api";
+import { dateRange } from "@/lib/format";
+
+export default function TripPage() {
+  const { id } = useParams<{ id: string }>();
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <RequireAuth>{() => <TripLoader id={id} />}</RequireAuth>
+    </div>
+  );
+}
+
+function TripLoader({ id }: { id: string }) {
+  const trip = useQuery({
+    queryKey: ["trip", id],
+    queryFn: () => api<TripOut>(`/trips/${id}`),
+    refetchInterval: (q) => (q.state.data?.status === "generating" ? 1500 : false),
+    refetchIntervalInBackground: true,
+  });
+
+  if (trip.isPending) return <LoadingBlock label="Loading trip" />;
+  if (trip.isError) {
+    if (trip.error instanceof ApiError && trip.error.status === 404)
+      return (
+        <EmptyState title="Trip not found" action={<ButtonLink href="/trips">Go to my trips</ButtonLink>}>
+          It may have been deleted, or it belongs to another account.
+        </EmptyState>
+      );
+    return <ErrorState error={trip.error} onRetry={() => trip.refetch()} title="The trip didn't load" />;
+  }
+  const t = trip.data;
+  return (
+    <>
+      <title>{`${t.title} · PUJA Travels`}</title>
+      {t.status === "generating" && <Generating trip={t} />}
+      {t.status === "failed" && <Failed trip={t} />}
+      {t.status === "ready" && t.itinerary && <Workspace trip={t} />}
+    </>
+  );
+}
+
+function TripHeading({ trip, children }: { trip: TripOut; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-4 border-b border-rule pb-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-1.5">
+        <Link href="/trips" className="no-print text-sm font-semibold text-ink-soft hover:text-ink">
+          ← My trips
+        </Link>
+        <h1 className="text-4xl sm:text-5xl">{trip.title}</h1>
+        <p className="text-ink-soft">
+          {trip.origin} to {trip.destination}, {dateRange(trip.start_date, trip.end_date)}
+        </p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Generating({ trip }: { trip: TripOut }) {
+  return (
+    <div className="flex flex-col gap-8">
+      <TripHeading trip={trip} />
+      <div className="grid gap-10 md:grid-cols-[1fr_18rem]">
+        <section aria-labelledby="progress-title" className="flex flex-col gap-4">
+          <h2 id="progress-title" className="text-3xl">
+            Making your plan
+          </h2>
+          <ProgressView progress={trip.progress} />
+        </section>
+        <aside className="h-fit rounded-[var(--radius-card)] border border-dashed border-ink/30 p-5 text-ink-soft">
+          <p>This usually takes a minute or two. You can leave this page: the plan keeps going and will be in My trips when it&apos;s ready.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Failed({ trip }: { trip: TripOut }) {
+  const qc = useQueryClient();
+  const [del, setDel] = useState(false);
+  const retry = useMutation({
+    mutationFn: () => api<TripOut>(`/trips/${trip.id}/retry`, { method: "POST" }),
+    onSuccess: (t) => qc.setQueryData(["trip", trip.id], t),
+  });
+  return (
+    <div className="flex flex-col gap-8">
+      <TripHeading trip={trip} />
+      <Alert
+        title="This plan couldn't be made"
+        action={
+          <div className="flex gap-2">
+            <Button onClick={() => retry.mutate()} loading={retry.isPending}>
+              Try again
+            </Button>
+            <Button variant="secondary" onClick={() => setDel(true)}>
+              Delete
+            </Button>
+          </div>
+        }
+      >
+        {trip.error ?? trip.progress.message}
+      </Alert>
+      {retry.isError && <Alert title="Retry didn't start">{errorMessage(retry.error)}</Alert>}
+      <DeleteTripDialog trip={trip} open={del} onClose={() => setDel(false)} />
+    </div>
+  );
+}
+
+type Panel = "plan" | "map" | "chat";
+type DialogName = "" | "rename" | "share" | "versions" | "publish" | "delete";
+
+function Workspace({ trip }: { trip: TripOut }) {
+  const it = trip.itinerary!;
+  const [tab, setTab] = useState<Panel>("plan");
+  const [day, setDay] = useState<number | "all">("all");
+  const [dialog, setDialog] = useState<DialogName>("");
+  const close = () => setDialog("");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <TripHeading trip={trip}>
+        <div className="no-print flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setDialog("share")}>
+            {trip.share_id ? "Shared" : "Share"}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setDialog("versions")}>
+            Versions{trip.version ? ` (v${trip.version})` : ""}
+          </Button>
+          <ButtonLink size="sm" variant="secondary" href={`/trips/${trip.id}/journal`}>
+            Journal
+          </ButtonLink>
+          {trip.listing_id ? (
+            <ButtonLink size="sm" variant="secondary" href={`/community/${trip.listing_id}`}>
+              View listing
+            </ButtonLink>
+          ) : (
+            <Button size="sm" variant="secondary" onClick={() => setDialog("publish")}>
+              Publish
+            </Button>
+          )}
+          <Button size="sm" variant="secondary" onClick={() => setDialog("rename")}>
+            Rename
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => window.print()}>
+            Print
+          </Button>
+          <Button size="sm" variant="ghost" className="text-crimson" onClick={() => setDialog("delete")}>
+            Delete
+          </Button>
+        </div>
+      </TripHeading>
+      {trip.listing_id && (
+        <p className="no-print -mt-2">
+          <Badge tone="marigold">Published to the community</Badge>
+        </p>
+      )}
+
+      <Tabs
+        className="no-print sticky top-[4.5rem] z-30 lg:hidden"
+        idPrefix="trip"
+        label="Trip views"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: "plan", label: "Plan" },
+          { id: "map", label: "Map" },
+          { id: "chat", label: "Chat" },
+        ]}
+      />
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_30rem]">
+        <div {...panelProps("trip", "plan")} className={cx("print-show", tab !== "plan" && "hidden", "lg:block")}>
+          <ItineraryView
+            it={it}
+            onShowDay={(d) => {
+              setDay(d);
+              setTab("map");
+            }}
+          />
+        </div>
+        <div className="no-print flex flex-col gap-6 lg:sticky lg:top-24 lg:h-[calc(100dvh-7rem)]">
+          <div {...panelProps("trip", "map")} className={cx(tab !== "map" && "hidden", "lg:block lg:h-[45%] lg:min-h-0")}>
+            <TripMap itinerary={it} day={day} onDayChange={setDay} className="h-[60dvh] min-h-[320px] lg:h-auto lg:min-h-0 lg:flex-1" />
+          </div>
+          <div {...panelProps("trip", "chat")} className={cx(tab !== "chat" && "hidden", "lg:block lg:min-h-0 lg:flex-1")}>
+            <RefineChat trip={trip} />
+          </div>
+        </div>
+      </div>
+
+      <RenameDialog key={`rename-${dialog === "rename"}`} trip={trip} open={dialog === "rename"} onClose={close} />
+      <ShareDialog trip={trip} open={dialog === "share"} onClose={close} />
+      <VersionsDialog trip={trip} open={dialog === "versions"} onClose={close} />
+      <PublishDialog trip={trip} open={dialog === "publish"} onClose={close} />
+      <DeleteTripDialog trip={trip} open={dialog === "delete"} onClose={close} />
+    </div>
+  );
+}

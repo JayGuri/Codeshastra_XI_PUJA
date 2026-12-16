@@ -100,7 +100,7 @@ export function ItineraryView({ it, onShowDay }: { it: Itinerary; onShowDay?: (d
                       <p className="font-display text-xl">{l.name}</p>
                       <p className="text-sm text-ink-soft">{l.area}</p>
                     </div>
-                    {!l.verified && <UnverifiedBadge />}
+                    {!l.verified && <UnverifiedBadge place={l} />}
                   </div>
                   <p className="flex-1 text-ink-soft">{l.why}</p>
                   <Cost amount={l.est_cost_per_night} currency={cur} unit="per night, whole group" />
@@ -232,7 +232,7 @@ function DayBlock({ day, currency, onShow }: { day: Day; currency: string; onSho
                     <span>{item.place_name}</span>
                     <Badge>{CATEGORY[item.category] ?? item.category}</Badge>
                     <span className="text-ink-faint">{duration(item.duration_minutes)}</span>
-                    {!item.verified && <UnverifiedBadge />}
+                    {!item.verified && <UnverifiedBadge place={item} />}
                   </p>
                   <p className="max-w-[65ch]">{item.description}</p>
                 </div>
@@ -267,10 +267,15 @@ function WeatherChip({ w }: { w: NonNullable<Day["weather"]> }) {
   );
 }
 
-function UnverifiedBadge() {
-  return (
+/** `unchecked`: the map service was unavailable, so existence wasn't checked; otherwise it wasn't found. */
+function UnverifiedBadge({ place }: { place: { verified: boolean; unchecked?: boolean } }) {
+  return place.unchecked ? (
+    <Badge tone="marigold" title="The map service was unavailable when this plan was made, so this place wasn't checked.">
+      Couldn&apos;t check on map
+    </Badge>
+  ) : (
     <Badge tone="danger" title="We couldn't find this place on OpenStreetMap near the destination. Check it before you go.">
-      Not verified on map
+      Not found on map
     </Badge>
   );
 }

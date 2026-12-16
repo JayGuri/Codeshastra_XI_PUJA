@@ -114,3 +114,13 @@ export function toRequest(f: PlanForm): TripRequest {
     notes: f.notes.trim(),
   };
 }
+
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+
+/** Client-side check before upload; the server validates again by decoding the image. */
+export function checkPhoto(file: { type: string; size: number }): string | null {
+  if (!PHOTO_TYPES.includes(file.type)) return "Choose a JPEG, PNG or WebP image.";
+  if (file.size > MAX_PHOTO_BYTES) return `That photo is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is 8 MB.`;
+  return null;
+}

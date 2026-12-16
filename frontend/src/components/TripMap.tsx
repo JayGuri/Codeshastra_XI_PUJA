@@ -1,7 +1,8 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { GeoJSONSource, Map as MapLibre } from "maplibre-gl";
+import type { Feature, FeatureCollection } from "geojson";
+import type { GeoJSONSource, MapMouseEvent, Map as MapLibre } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Itinerary } from "@/lib/api";
 import { bounds, greatCircle } from "@/lib/geo";
@@ -12,9 +13,9 @@ const STYLE = "https://tiles.openfreemap.org/styles/positron";
 type LngLat = [number, number];
 export type Pin = { id: string; name: string; lat: number; lng: number };
 
-const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features });
-const point = (c: LngLat, props: Record<string, unknown>): GeoJSON.Feature => ({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: props });
-const line = (cs: LngLat[], props: Record<string, unknown> = {}): GeoJSON.Feature => ({ type: "Feature", geometry: { type: "LineString", coordinates: cs }, properties: props });
+const fc = (features: Feature[]): FeatureCollection => ({ type: "FeatureCollection", features });
+const point = (c: LngLat, props: Record<string, unknown>): Feature => ({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: props });
+const line = (cs: LngLat[], props: Record<string, unknown> = {}): Feature => ({ type: "Feature", geometry: { type: "LineString", coordinates: cs }, properties: props });
 
 function hasWebGL() {
   try {
@@ -27,8 +28,8 @@ function hasWebGL() {
 
 /** What the map draws for a given day filter. Pure, so it can be tested without WebGL. */
 export function mapData(it: Itinerary | null, day: number | "all", pins: Pin[] = []) {
-  const stops: GeoJSON.Feature[] = [];
-  const routes: GeoJSON.Feature[] = [];
+  const stops: Feature[] = [];
+  const routes: Feature[] = [];
   const coords: LngLat[] = [];
   for (const d of it?.days ?? []) {
     if (day !== "all" && d.day !== day) continue;
@@ -77,15 +78,12 @@ export function TripMap({
   const data = mapData(itinerary, day, pins);
 
   useEffect(() => {
-    if (!hasWebGL()) {
-      setState("nowebgl");
-      return;
-    }
     let cancelled = false;
     let ro: ResizeObserver | undefined;
     import("maplibre-gl")
-      .then(({ default: maplibregl }) => {
+      .then((maplibregl) => {
         if (cancelled || !box.current) return;
+        if (!hasWebGL()) return setState("nowebgl");
         const map = new maplibregl.Map({
           container: box.current,
           style: STYLE,
@@ -122,7 +120,7 @@ export function TripMap({
             paint: { "text-color": "#14213d" },
           });
           for (const layer of ["stops", "pins"]) {
-            map.on("click", layer, (e) => {
+            map.on("click", layer, (e: MapMouseEvent & { features?: Feature[] }) => {
               const f = e.features?.[0];
               if (!f) return;
               const p = f.properties as { title: string; n?: string; day?: number };
