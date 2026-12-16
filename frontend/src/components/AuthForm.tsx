@@ -15,7 +15,8 @@ export function safeNext(next: string | null, origin = typeof window === "undefi
   if (!next || !next.startsWith("/") || /[\\\u0000-\u001f\u007f]/.test(next)) return "/trips";
   try {
     const url = new URL(next, origin);
-    return url.origin === origin ? url.pathname + url.search + url.hash : "/trips";
+    if (url.origin !== origin || url.pathname.startsWith("//")) return "/trips";
+    return url.pathname + url.search + url.hash;
   } catch {
     return "/trips";
   }
