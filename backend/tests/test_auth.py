@@ -44,7 +44,7 @@ def test_logout_revokes_token_server_side(app, client):
 
 def test_login_throttled_after_repeated_failures(client):
     register(client, email="t@example.com")
-    for _ in range(10):
+    for _ in range(5):
         client.post("/api/auth/login", json={"email": "t@example.com", "password": "wrong"})
     r = client.post("/api/auth/login", json={"email": "t@example.com", "password": "correct-horse"})
     assert r.status_code == 429

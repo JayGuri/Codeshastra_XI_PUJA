@@ -61,7 +61,7 @@ Write the trip outline:
 
 
 def day(req: TripRequest, country: str | None, plan: OutlineDraft, day_no: int,
-        weather: Weather | None, guide: str | None, daily_spend: float) -> str:
+        weather: Weather | None, guide: str | None, daily_spend: float, used: list[str] | None = None) -> str:
     d = plan.days[day_no - 1]
     others = "; ".join(f"day {x.day}: {x.theme}" for x in plan.days if x.day != day_no)
     wx = f"{weather.summary}, {weather.temp_min_c}-{weather.temp_max_c}°C, rain {weather.precip_mm} mm" if weather else "unknown"
@@ -69,6 +69,8 @@ def day(req: TripRequest, country: str | None, plan: OutlineDraft, day_no: int,
     return f"""{_trip_facts(req, country)}
 Plan DAY {day_no} of {req.days}: theme "{d.theme}", area "{d.area}". Weather: {wx}.
 Other days (do not repeat their sights): {others or 'none'}.
+Places already used on other days — do NOT include them again: {", ".join(used) if used else "none"}.
+Each place appears at most once today; meals must be at restaurants or food streets, not at sights.
 Spending guide: about {daily_spend:,.0f} {req.currency} per person for food and activities today.{guide_block}
 
 Return {PACE_ITEMS[req.pace]} activities plus meals (breakfast/lunch/dinner as category "food" at

@@ -53,6 +53,10 @@ class FakeLLM:
                  "category": "sight", "description": "Views", "est_cost_per_person": 1000},
                 {"start_time": "15:00", "duration_minutes": 60, "title": "Mystery", "place_name": "Imaginary Palace",
                  "category": "sight", "description": "?", "est_cost_per_person": 0},
+                {"start_time": "17:00", "duration_minutes": 60, "title": "Fort again", "place_name": "amber fort",
+                 "category": "sight", "description": "dup", "est_cost_per_person": 999},
+                {"start_time": "19:00", "duration_minutes": 60, "title": "Bazaar", "place_name": "Flaky Bazaar",
+                 "category": "shopping", "description": "x", "est_cost_per_person": 0},
             ]})
         if name == "refinement":
             return RefinementDraft.model_validate(self.refinement or {"reply": "Sure!", "changed_days": []})
@@ -66,6 +70,10 @@ class FakeGeo:
         return Place(name=name, country="India", lat=26.9, lng=75.8)
 
     async def near(self, name, center):
+        if "flaky" in name.lower():
+            from app.services.geo import GeoUnavailable
+
+            raise GeoUnavailable
         return None if "imaginary" in name.lower() else LatLng(lat=center.lat + 0.01, lng=center.lng)
 
 
@@ -73,7 +81,7 @@ class FakeGeo:
 def settings(tmp_path):
     return Settings(app_env="test", database_url=f"sqlite:///{tmp_path / 't.db'}", data_dir=tmp_path,
                     allowed_origins=ORIGIN, llm_provider="openai", llm_model="fake",
-                    llm_base_url="http://llm.test/v1", _env_file=None)
+                    llm_base_url="http://llm.test/v1", llm_concurrency=1, _env_file=None)
 
 
 @pytest.fixture

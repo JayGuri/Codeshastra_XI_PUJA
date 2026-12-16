@@ -108,6 +108,9 @@ class LoginThrottle:
             q.popleft()
         return q
 
+    def exceeded(self, key: str) -> bool:
+        return len(self._recent(key)) >= self.max_failures
+
     def check(self, *keys: str) -> None:
         if any(len(self._recent(k)) >= self.max_failures for k in keys):
             raise ApiError(

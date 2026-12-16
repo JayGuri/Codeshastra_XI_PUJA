@@ -1,0 +1,32 @@
+# docker compose up --build  →  http://localhost:3000
+# Configure the AI provider in backend/.env (see backend/.env.example). To use Ollama running on
+# the host, set LLM_BASE_URL=http://host.docker.internal:11434/v1.
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: backend/.env
+        required: false
+    environment:
+      ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost:3000}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}   # set true behind HTTPS
+    volumes:
+      - puja-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    # Not published: only the frontend talks to it.
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  puja-data:
