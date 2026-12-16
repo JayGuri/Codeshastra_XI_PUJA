@@ -64,6 +64,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         raise ApiError(401, "invalid_credentials", "Email or password is incorrect")
 
     _per_account.reset(account_key)
+    _per_email.reset(email_key)
     start_session(db, user, response, request.app.state.settings)
     return to_user_out(user)
 
