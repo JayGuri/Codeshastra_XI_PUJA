@@ -10,8 +10,16 @@ import { Alert, Button, Input } from "./ui";
 type Mode = "signin" | "signup";
 type Fields = { name: string; email: string; password: string };
 
-/** Only same-site paths are allowed as a post-login destination. */
-export const safeNext = (next: string | null) => (next && next.startsWith("/") && !next.startsWith("//") ? next : "/trips");
+/** Post-login destination: same-origin paths only (rejects //host, /\\host, absolute URLs, control chars). */
+export function safeNext(next: string | null, origin = typeof window === "undefined" ? "http://localhost" : window.location.origin): string {
+  if (!next || !next.startsWith("/") || /[\\\u0000-\u001f\u007f]/.test(next)) return "/trips";
+  try {
+    const url = new URL(next, origin);
+    return url.origin === origin ? url.pathname + url.search + url.hash : "/trips";
+  } catch {
+    return "/trips";
+  }
+}
 
 export function validateAuth(mode: Mode, f: Fields): Partial<Fields> {
   const e: Partial<Fields> = {};

@@ -3,7 +3,7 @@
 
 export const dynamic = "force-dynamic";
 
-const REQUEST_HEADERS = ["accept", "content-type", "content-length", "cookie", "origin", "x-forwarded-for"];
+const REQUEST_HEADERS = ["accept", "content-type", "content-length", "cookie", "origin"];
 const RESPONSE_HEADERS = ["content-type", "cache-control", "content-disposition", "location", "retry-after", "etag", "last-modified"];
 
 type Ctx = { params: Promise<{ path: string[] }> };
@@ -20,6 +20,11 @@ async function proxy(req: Request, { params }: Ctx): Promise<Response> {
     const v = req.headers.get(h);
     if (v) headers.set(h, v);
   }
+  // Never pass on a client-supplied X-Forwarded-For (spoofable; the backend throttles logins per IP).
+  // Behind a trusted edge, set TRUSTED_IP_HEADER (e.g. x-real-ip) to the header that edge sets.
+  const ipHeader = process.env.TRUSTED_IP_HEADER?.toLowerCase();
+  const ip = ipHeader ? req.headers.get(ipHeader)?.split(",")[0].trim() : undefined;
+  if (ip) headers.set("x-forwarded-for", ip);
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
 
   let upstream: Response;
