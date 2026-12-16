@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+/* Design tokens: an atlas / field-notebook palette.
+   Paper and ink carry the page; vermilion (Indian post-box red) marks routes, stamps and focus;
+   marigold highlights what is current. Errors use a deeper crimson plus an icon, never colour alone. */
+@theme {
+  --color-paper: #f4efe3;
+  --color-paper-deep: #e9e1cd;
+  --color-card: #fbf8f1;
+  --color-ink: #14213d;
+  --color-ink-soft: #44506b;
+  --color-ink-faint: #5d6579;
+  --color-rule: #d5cab1;
+  --color-vermilion: #c23b22;
+  --color-vermilion-deep: #9b2c16;
+  --color-marigold: #e8a317;
+  --color-marigold-soft: #f6dfa4;
+  --color-leaf: #2c6a4c;
+  --color-leaf-soft: #d9e9dc;
+  --color-crimson: #a4161a;
+  --color-crimson-soft: #f6dcd6;
+
+  --font-display: var(--font-young-serif), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-control: 6px;
+  --radius-card: 12px;
+
+  --shadow-lift: 0 1px 0 rgb(20 33 61 / 0.06), 0 8px 24px -12px rgb(20 33 61 / 0.25);
+
+  --animate-draw: draw 1.6s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
+  --animate-fade-in: fade-in 180ms ease-out both;
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: var(--path-length, 900);
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "kern";
+    line-height: 1.55;
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.15;
+    text-wrap: balance;
+    letter-spacing: -0.01em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-vermilion);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  ::selection {
+    background: var(--color-marigold-soft);
+  }
+  dialog::backdrop {
+    background: rgb(20 33 61 / 0.45);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility hairline {
+  border-color: var(--color-rule);
+}
+
+/* Faint graticule used behind the landing hero and empty states. */
+@utility graticule {
+  background-image:
+    linear-gradient(to right, rgb(20 33 61 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(20 33 61 / 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  /* Tabbed panels on the trip page: print every plan section, never the map or chat. */
+  .print-show {
+    display: block !important;
+  }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+    word-break: break-all;
+  }
+  .break-avoid {
+    break-inside: avoid;
+  }
+}
