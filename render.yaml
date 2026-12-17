@@ -1,0 +1,32 @@
+# Render Blueprint for the API on the free plan. The web app goes on Vercel: see README → "Deploy for free".
+# Free web services sleep after 15 idle minutes and take about a minute to wake; they have no disk,
+# so the database is Postgres (e.g. Neon's free tier) and photos are stored in it.
+services:
+  - type: web
+    name: puja-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL # Postgres connection string, e.g. from Neon
+        sync: false
+      - key: ALLOWED_ORIGINS # the web app's URL, e.g. https://puja-travels.vercel.app
+        sync: false
+      - key: PROXY_SECRET # copy this generated value into the Vercel project's PROXY_SECRET
+        generateValue: true
+      # Only the web app's proxy can reach the API (PROXY_SECRET), so trust the client IP it forwards.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: LLM_PROVIDER
+        value: openai
+      - key: LLM_BASE_URL # e.g. https://generativelanguage.googleapis.com/v1beta/openai (Gemini free tier)
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_CONCURRENCY
+        value: "3"
+      - key: HTTP_USER_AGENT # Nominatim asks for contact details: PUJA-Travels/1.0 (contact: you@example.com)
+        sync: false

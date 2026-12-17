@@ -11,6 +11,7 @@ import { TripMap, type Pin } from "@/components/TripMap";
 import { Alert, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Input, LoadingBlock, Skeleton, Textarea } from "@/components/ui";
 import { api, ApiError, errorMessage, type Entry, type Photo, type TripOut } from "@/lib/api";
 import { isoDate, longDate } from "@/lib/format";
+import { fitForUpload } from "@/lib/photo";
 import { checkPhoto, PHOTO_TYPES } from "@/lib/validate";
 import { isResourceId } from "@/lib/resource-id";
 
@@ -147,9 +148,9 @@ function EntryCard({ entry, tripId }: { entry: Entry; tripId: string }) {
     qc.setQueryData<Entry[]>(["journal", tripId], (list = []) => list.flatMap((e) => (e.id === entry.id ? (fn(e) ?? []) : [e])));
 
   const upload = useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: async (file: File) => {
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", await fitForUpload(file), file.name);
       return api<Photo>(`/journal/${entry.id}/photos`, { method: "POST", body });
     },
     onSuccess: (p) => (patchEntry((e) => ({ ...e, photos: [...e.photos, p] })), toast("Photo added")),
@@ -209,7 +210,7 @@ function EntryCard({ entry, tripId }: { entry: Entry; tripId: string }) {
       )}
       <div className="flex flex-col gap-1.5">
         <label htmlFor={fileId} className="text-sm font-semibold">
-          Add a photo <span className="font-normal text-ink-faint">(JPEG, PNG or WebP, up to 8 MB)</span>
+          Add a photo <span className="font-normal text-ink-faint">(JPEG, PNG or WebP, up to 20 MB)</span>
         </label>
         <input
           ref={fileRef}

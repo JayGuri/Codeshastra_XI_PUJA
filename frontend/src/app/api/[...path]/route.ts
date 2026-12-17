@@ -2,6 +2,8 @@
 // works against any backend. Bodies are streamed both ways (uploads, photos); nothing is cached.
 
 export const dynamic = "force-dynamic";
+// Refinement waits on the AI, and a free-tier API host can take about a minute to wake up.
+export const maxDuration = 120;
 
 const REQUEST_HEADERS = ["accept", "content-type", "content-length", "cookie", "origin"];
 const RESPONSE_HEADERS = ["content-type", "cache-control", "content-disposition", "location", "retry-after", "etag", "last-modified"];
@@ -25,6 +27,9 @@ async function proxy(req: Request, { params }: Ctx): Promise<Response> {
   const ipHeader = process.env.TRUSTED_IP_HEADER?.toLowerCase();
   const ip = ipHeader ? req.headers.get(ipHeader)?.split(",")[0].trim() : undefined;
   if (ip) headers.set("x-forwarded-for", ip);
+  // Shared with the API (its PROXY_SECRET), which then answers only requests that came through here.
+  const secret = process.env.PROXY_SECRET;
+  if (secret) headers.set("x-proxy-secret", secret);
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
 
   let upstream: Response;

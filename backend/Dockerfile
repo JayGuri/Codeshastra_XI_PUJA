@@ -9,8 +9,9 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 USER app
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/api/health' % os.environ.get('PORT', '8000'))"
 # Single process on purpose: generation jobs run in-process (see ARCHITECTURE.md §7).
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# Hosts such as Render pick the port through $PORT.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]
 # Trust X-Forwarded-For only from the proxy network (uvicorn reads FORWARDED_ALLOW_IPS).
 ENV FORWARDED_ALLOW_IPS=127.0.0.1
