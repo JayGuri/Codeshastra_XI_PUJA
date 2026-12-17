@@ -156,7 +156,7 @@ def check_quota(db: Session, user: User, kind: str, limit: int) -> None:
         )
     )
     if (used or 0) >= limit:
-        noun = "trip generations" if kind == "generation" else "refinement messages"
+        noun = {"generation": "trip generations", "refinement": "refinement messages"}.get(kind, "place lookups")
         raise ApiError(
             429, "rate_limited", f"You've used today's {limit} {noun}. Try again tomorrow."
         )

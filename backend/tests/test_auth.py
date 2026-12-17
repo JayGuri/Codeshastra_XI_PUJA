@@ -76,3 +76,6 @@ def test_place_lookup_needs_sign_in_and_reports_misses(client):
     assert r.status_code == 200 and r.json()["lat"] == 26.9
     r = client.get("/api/places", params={"q": "Nowhere Land"})
     assert r.status_code == 404 and r.json()["error"]["code"] == "place_not_found"
+    client.app.state.settings.place_lookups_per_day = 2
+    r = client.get("/api/places", params={"q": "Jaipur"})
+    assert r.status_code == 429 and "place lookups" in r.json()["error"]["message"]

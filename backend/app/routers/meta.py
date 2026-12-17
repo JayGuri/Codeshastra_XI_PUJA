@@ -6,7 +6,7 @@ from ..db import get_db
 from ..errors import ApiError
 from ..models import User
 from ..schemas import Limits, MetaOut, Place
-from ..security import current_user
+from ..security import current_user, reserve_quota
 
 router = APIRouter(prefix="/api", tags=["meta"])
 
@@ -48,9 +48,11 @@ def meta(request: Request):
 
 @router.get("/places", response_model=Place)
 async def find_place(request: Request, q: str = Query(min_length=2, max_length=120),
-                     _: User = Depends(current_user)):
+                     user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Locate a city for the planner's globe preview. Cached and rate-limited like trip geocoding;
-    signed-in users only, so it can't be used as an open Nominatim proxy."""
+    signed-in users only, with a daily quota, so it can't be used as an open Nominatim proxy or to
+    starve trip generation of the shared one-request-per-second Nominatim slot."""
+    reserve_quota(db, user, "place_lookup", request.app.state.settings.place_lookups_per_day)
     place = await request.app.state.geo.city(q)
     if place is None:
         raise ApiError(404, "place_not_found", "We couldn't find that place on the map.")

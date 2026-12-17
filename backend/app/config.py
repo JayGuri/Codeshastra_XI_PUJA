@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     max_days_ahead: int = 365
     generations_per_day: int = 10
     refinements_per_day: int = 60
+    place_lookups_per_day: int = 100
     max_photo_bytes: int = 8 * 1024 * 1024
     verify_radius_km: float = 60
 
