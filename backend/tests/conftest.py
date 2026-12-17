@@ -2,6 +2,7 @@ import os
 import time
 from datetime import date, timedelta
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
@@ -109,6 +110,9 @@ def client(app, fake_llm):
     with TestClient(app, headers={"Origin": ORIGIN}) as c:
         app.state.planner.llm = fake_llm
         app.state.planner.geo = app.state.geo = FakeGeo()
+        # Weather and guide lookups never leave the machine: each gets an instant 503 (the plan
+        # notes they were unavailable). Real calls made CI depend on third-party latency.
+        app.state.planner.http = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(503)))
         yield c
 
 
