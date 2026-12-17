@@ -17,3 +17,57 @@ available in this environment.
 | UI → API | — | ❌ Frontend posts to a dead ngrok URL |
 
 Conclusion: no user journey worked at the start of the rebuild.
+
+## Rebuilt app (2026-12-17, branch `worktree-agent-ae1085262e879ca02` before merge)
+
+| Check | Command | Result |
+|---|---|---|
+| Backend tests | `pytest -q` | ✅ 32 passed (auth, trips, refinement, versions, community, journal, LLM wire formats, weather, guide trim, geocoder fallback, migrations) |
+| Backend lint | `ruff check .` | ✅ clean |
+| Backend deps | `pip-audit --skip-editable` | ✅ no known vulnerabilities |
+| Frontend types | `npx tsc --noEmit` | ✅ clean |
+| Frontend lint | `npm run lint` | ✅ clean |
+| Frontend tests | `npm test` | ✅ 13 passed (3 files) |
+| Frontend build | `npm run build` | ✅ 14 routes |
+| Frontend deps | `npm audit --omit=dev --audit-level=high` | ✅ 0 vulnerabilities |
+
+### Live end-to-end (production build + backend + Ollama `qwen2.5:3b`), driven with Playwright
+
+| Step | Result |
+|---|---|
+| Home page | ✅ Cesium globe renders and turns; only console errors are the expected 401 from `/api/auth/me` when signed out and a missing favicon (since added) |
+| Sign up from `127.0.0.1` while the API allows `localhost` | ✅ refused with "Cross-site request blocked" (Origin check working) |
+| Sign up on `localhost` | ✅ 201, session cookie set |
+| Planner: type Mumbai → Jaipur | ✅ both found through Nominatim; globe draws both pins and the arc; caption "about 925 km as the crow flies" |
+| Create trip | ✅ 202, progress view advances through the stages; plan ready in about 2 minutes |
+| Trip workspace | ✅ plan, budget (₹41,900 vs ₹40,000, flagged over), warnings, chat panel; globe flies orbit → route → Jaipur (camera measured at 20,000 km → 1,473 km → 11 km) with numbered stops and the day route |
+
+Not yet run in the browser this round: refine by chat, restore a version, share link while signed
+out, publish and join from a second account, journal photo upload. The API tests cover each of
+these.
+
+### AI evaluation (`python -m evals.run`, `qwen2.5:3b`, `LLM_CONCURRENCY=1`)
+
+| Case | Seconds | Valid | Days OK | Unchecked | Repeats | Budget ratio | Meals/day |
+|---|---|---|---|---|---|---|---|
+| jaipur-couple-culture | 134 | ✅ | ✅ | 16 | 1 | 0.92 | 3.7 |
+| goa-friends-tight | 142 | ✅ | ✅ | 17 | 0 | 0.45 | 3.0 |
+| kyoto-family | 130 | ✅ | ✅ | 15 | 1 | 0.92 | 3.3 |
+| paris-solo-luxury (EUR) | 109 | ✅ | ✅ | 10 | 0 | 1.31 (over) | 3.5 |
+| manali-adventure-1day | 62 | ✅ | ✅ | 5 | 0 | 0.53 | 5.0 |
+
+All five plans validated and matched the requested day counts and interests. "Unchecked" is high
+because Photon was timing out from this machine during the run; the Nominatim fallback added
+afterwards addresses that. One day needed the single repair retry and then passed.
+
+### Known issues
+
+- Photon and Wikivoyage both block or throttle this machine's IP at times. Plans still complete,
+  with warnings; set `HTTP_USER_AGENT` with contact details for heavier use.
+- The 3B local model sometimes repeats a sight across days (flagged as a warning) and can overshoot
+  a luxury budget (flagged as over budget). A larger model does better.
+- Password reset is out of scope (no email service).
+- On Postgres the community join needs SERIALIZABLE isolation for the seat check (noted in code).
+- The per-email login ceiling (20 failures per 15 minutes) can lock out a real user under attack;
+  removing that needs a CAPTCHA.
+- `docker compose up` from a clean machine has not been run in this environment.

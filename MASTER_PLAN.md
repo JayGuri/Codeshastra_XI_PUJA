@@ -50,53 +50,53 @@ A1 merges `frontend-rebuild` back when A2 is done, then runs integration QA.
 - [x] Target architecture and API contract (`ARCHITECTURE.md`)
 - [x] This plan, reviewed critically (see "Plan review" below)
 
-### M1 — Clean foundation (A1)
+### M1 — Clean foundation (A1) ✅
 Problems: failing build, dead code, committed secrets, unpinned deps, two entry points.
-- [ ] `git mv agent backend`; delete CrewAI code, Streamlit app, sample outputs, `test_api.py`, stray root Tailwind config
-- [ ] Remove hard-coded Cesium token and Google Maps key from the tree (A2 removes the components); note in README that both must be revoked
-- [ ] `backend/pyproject.toml` with pinned deps, ruff + pytest config
-- [ ] `.env.example` documenting every variable; root `.gitignore` covering envs, venvs, db files, uploads
+- [x] `git mv agent backend`; delete CrewAI code, Streamlit app, sample outputs, `test_api.py`, stray root Tailwind config
+- [x] Remove hard-coded Cesium token and Google Maps key from the tree (A2 removes the components); note in README that both must be revoked
+- [x] `backend/pyproject.toml` with pinned deps, ruff + pytest config
+- [x] `.env.example` documenting every variable; root `.gitignore` covering envs, venvs, db files, uploads
 - **Accept:** `ruff check` clean; `pytest` runs; `git grep` finds no tokens/keys.
 
-### M2 — Backend core: config, DB, auth (A1)
-- [ ] Settings via pydantic-settings; app factory; request-id + JSON logging; uniform error shape; Origin check
-- [ ] SQLAlchemy models (ARCHITECTURE §4), Alembic initial migration, SQLite WAL + foreign keys on
-- [ ] Auth: register / login / logout / me; argon2id; hashed session tokens; cookie flags; login throttling
-- [ ] Health + readiness + meta endpoints
+### M2 — Backend core: config, DB, auth (A1) ✅
+- [x] Settings via pydantic-settings; app factory; request-id + JSON logging; uniform error shape; Origin check
+- [x] SQLAlchemy models (ARCHITECTURE §4), Alembic initial migration, SQLite WAL + foreign keys on
+- [x] Auth: register / login / logout / me; argon2id; hashed session tokens; cookie flags; login throttling
+- [x] Health + readiness + meta endpoints
 - **Accept:** API tests for every auth path (success, duplicate email, wrong password, throttling, expired session, logout revokes); migration upgrade/downgrade round-trip test.
 
-### M3 — Grounding services (A1)
-- [ ] `geo.py`: Photon search with location bias + bounding radius, Nominatim for cities, DB cache, 1 req/s politeness, identifying User-Agent
-- [ ] `weather.py`: forecast ≤ 16 days ahead, else same dates last year from the archive ("typical"), WMO code → text
-- [ ] `guide.py`: Wikivoyage extract, redirects, keep See/Do/Eat/Drink/Sleep/Get around, cap length
-- [ ] Every service degrades gracefully (timeout → `None` + warning, never crashes the pipeline)
+### M3 — Grounding services (A1) ✅
+- [x] `geo.py`: Photon search with location bias + bounding radius, Nominatim for cities, DB cache, 1 req/s politeness, identifying User-Agent
+- [x] `weather.py`: forecast ≤ 16 days ahead, else same dates last year from the archive ("typical"), WMO code → text
+- [x] `guide.py`: Wikivoyage extract, redirects, keep See/Do/Eat/Drink/Sleep/Get around, cap length
+- [x] Every service degrades gracefully (timeout → `None` + warning, never crashes the pipeline)
 - **Accept:** unit tests with mocked HTTP (respx) for success, not-found, timeout, cache hit; one recorded live smoke run.
 
-### M4 — AI pipeline (A1)
-- [ ] `llm.py`: Anthropic adapter (forced tool use) + OpenAI-compatible adapter (`json_schema`), `$ref` inlining, retries with backoff on 429/5xx, timeouts, token usage logging; provider chosen by env
-- [ ] `prompts.py`: outline, day, refinement prompts; untrusted data fenced; interests, group type, pace, class, budget and notes all used (fixes audit bugs 1–4)
-- [ ] `planner.py`: locate → research → outline → days (bounded concurrency) → verify → validate → save; progress after each step; one repair retry on schema failure; stale-job recovery at startup
-- [ ] `validation.py`: time ordering/overlaps, date/day-count match, budget arithmetic & status, verification warnings
-- [ ] Refinement: changed-days patch, re-verify, new version, reply-only path
+### M4 — AI pipeline (A1) ✅
+- [x] `llm.py`: Anthropic adapter (forced tool use) + OpenAI-compatible adapter (`json_schema`), `$ref` inlining, retries with backoff on 429/5xx, timeouts, token usage logging; provider chosen by env
+- [x] `prompts.py`: outline, day, refinement prompts; untrusted data fenced; interests, group type, pace, class, budget and notes all used (fixes audit bugs 1–4)
+- [x] `planner.py`: locate → research → outline → days (bounded concurrency) → verify → validate → save; progress after each step; one repair retry on schema failure; stale-job recovery at startup
+- [x] Validation (in `planner.py`, not a separate module): time ordering/overlaps, date/day-count match, budget arithmetic & status, verification warnings
+- [x] Refinement: changed-days patch, re-verify, new version, reply-only path
 - **Accept:** pipeline tests with a fake LLM (happy path, invalid-then-repaired JSON, LLM failure → trip `failed` with safe message, unverified places flagged, over-budget flagged, refinement changes only targeted day). Live end-to-end run against local Ollama recorded in `TESTING_REPORT.md`.
 
-### M5 — Trips, community, journal APIs (A1)
-- [ ] Trips CRUD, retry, messages, versions + restore, share link + public view; per-user quotas
-- [ ] Community: publish (ready trips only, snapshot), list with filters + pagination, detail, join/leave with seat limit in one transaction, organizer delete, clone
-- [ ] Journal: entries with geocoding, photo upload (Pillow verify, re-encode, EXIF strip, size/type limits), serve, delete with file cleanup
-- [ ] Ownership on every route (404 for others' resources)
+### M5 — Trips, community, journal APIs (A1) ✅
+- [x] Trips CRUD, retry, messages, versions + restore, share link + public view; per-user quotas
+- [x] Community: publish (ready trips only, snapshot), list with filters + pagination, detail, join/leave with seat limit in one transaction, organizer delete, clone
+- [x] Journal: entries with geocoding, photo upload (Pillow verify, re-encode, EXIF strip, size/type limits), serve, delete with file cleanup
+- [x] Ownership on every route (404 for others' resources)
 - **Accept:** API tests for each route incl. authorization (user B cannot read/modify user A's trip, entry, photo), full-trip seat limit, oversize/non-image upload rejected, cascade delete removes files.
 
 ### M6 — AI evaluation harness (A1)
-- [ ] `evals/cases.yaml`: ~10 diverse requests (domestic/international, solo→family, tight/loose budget, 1–7 days, notes like "vegetarian", "wheelchair")
-- [ ] `python -m evals.run` scores each plan: schema valid, day count, dates, interest coverage, verified-place rate, budget adherence, time sanity, latency, tokens → Markdown + JSON report
+- [x] `evals/cases.json`: 5 diverse requests (fewer than the ~10 planned) (domestic/international, solo→family, tight/loose budget, 1–7 days, notes like "vegetarian", "wheelchair")
+- [x] `python -m evals.run` scores each plan (JSON report; no Markdown export): schema valid, day count, dates, interest coverage, verified-place rate, budget adherence, time sanity, latency, tokens → Markdown + JSON report
 - **Accept:** harness runs against Ollama; results and analysis recorded in `TESTING_REPORT.md`; prompt changes justified by eval deltas.
 
 ### M7 — Frontend rebuild (A2) — runs in parallel from M1
-- [ ] Next.js 16 + TypeScript + Tailwind 4 upgrade; remove Cesium, Google Maps, react-to-pdf, react-range, rehype-raw; zero `npm audit` high/critical
-- [ ] Visual identity and design tokens (not the generic dark/aurora look); typography, colour, spacing, motion rules
-- [ ] `/api` proxy to backend (runtime-configurable backend URL); generated API types; TanStack Query; auth context; route protection
-- [ ] Pages: landing, sign in/up, planner wizard with validation, live generation progress, trip detail (timeline, globe, budget breakdown, weather, lodging, tips, warnings, chat, versions, share, print), my trips, shared trip, community list/detail/publish, journal with photos, about, 404
+- [x] Next.js 16 + TypeScript + Tailwind 4 upgrade; remove the CDN Cesium build and its committed token (Cesium kept, self-hosted, at the owner's request), Google Maps, react-to-pdf, react-range, rehype-raw; zero `npm audit` high/critical
+- [x] Visual identity and design tokens (not the generic dark/aurora look); typography, colour, spacing, motion rules
+- [x] `/api` proxy to backend (runtime-configurable backend URL); generated API types; TanStack Query; auth context; route protection
+- [x] Pages: landing, sign in/up, planner wizard with validation, live generation progress, trip detail (timeline, globe, budget breakdown, weather, lodging, tips, warnings, chat, versions, share, print), my trips, shared trip, community list/detail/publish, journal with photos, about, 404
 - [ ] Loading, empty, error and success states on every data view; setup banner when `llm_configured` is false
 - [ ] Responsive (360 px → desktop), keyboard navigable, visible focus, labelled controls, reduced-motion respected
 - **Accept:** `npm run lint`, `tsc --noEmit`, component tests (Vitest), `next build` all pass; screenshots at mobile/tablet/desktop reviewed.
@@ -108,9 +108,9 @@ Problems: failing build, dead code, committed secrets, unpinned deps, two entry 
 - **Accept:** E2E green against the real stack; issues found are fixed or listed as known limitations.
 
 ### M9 — Delivery (A1)
-- [ ] Dockerfiles (backend, frontend), `docker-compose.yml` with volumes + health checks; verified `docker compose up` from clean
-- [ ] GitHub Actions CI: backend lint + tests, frontend lint + typecheck + tests + build
-- [ ] README rewrite: what it is, screenshots, quick start (Docker and manual), env vars, LLM options incl. Ollama, testing, deployment, backups, credits/licences (OSM, Wikivoyage CC BY-SA, Open-Meteo, OpenFreeMap)
+- [ ] Dockerfiles (backend, frontend), `docker-compose.yml` with volumes + health checks — written; `docker compose up` from clean not yet run
+- [x] GitHub Actions CI: backend lint + tests, frontend lint + typecheck + tests + build
+- [x] README rewrite: what it is, screenshots, quick start (Docker and manual), env vars, LLM options incl. Ollama, testing, deployment, backups, credits/licences (OSM, Wikivoyage CC BY-SA, Open-Meteo, OpenFreeMap)
 - [ ] Final docs pass: ARCHITECTURE, IMPLEMENTATION_LOG, TESTING_REPORT reflect reality
 - **Accept:** a fresh clone can be run by following the README alone.
 
