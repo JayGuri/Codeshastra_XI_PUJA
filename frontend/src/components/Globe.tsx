@@ -143,7 +143,7 @@ export function Globe({
 
   const shown = picked && picked.key === key ? picked.point : null;
   return (
-    <div className={cx("relative isolate overflow-hidden", label && "rounded-[var(--radius-card)] border border-ink/20", className)} style={{ background: SPACE }}>
+    <div className={cx("relative overflow-hidden", label && "rounded-[var(--radius-card)] border border-ink/20", className)} style={{ background: SPACE }}>
       <div ref={box} className="globe absolute inset-0" {...(label ? { role: "region", "aria-label": label } : { "aria-hidden": true })} />
       {status === "loading" && (
         <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-paper/70" aria-live="polite">

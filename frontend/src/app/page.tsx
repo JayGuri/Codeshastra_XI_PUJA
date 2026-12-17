@@ -33,8 +33,10 @@ export default function Home() {
   return (
     <>
       <section className="relative isolate overflow-hidden border-b border-ink bg-[#05070d] text-paper">
-        <div className="absolute inset-y-0 -right-1/3 w-[130%] [mask-image:linear-gradient(to_right,transparent,black_22%)] sm:-right-1/4 sm:w-[95%] lg:-right-[6%] lg:w-[62%]">
+        <div className="absolute inset-y-0 -right-1/3 w-[130%] sm:-right-1/4 sm:w-[95%] lg:-right-[6%] lg:w-[62%]">
           <Globe spin interactive={false} altitude={9_000_000} className="h-full w-full" />
+          {/* Blends the starfield's left edge into the page; a CSS mask here stops some browsers drawing the WebGL canvas. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-[#05070d] to-transparent" />
         </div>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#05070d] via-[#05070d]/75 to-transparent lg:via-[#05070d]/40" />
         <div className="relative mx-auto flex min-h-[min(46rem,82dvh)] max-w-6xl flex-col justify-center gap-6 px-4 py-16 sm:px-6">

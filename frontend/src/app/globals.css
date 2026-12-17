@@ -102,10 +102,9 @@
   font-size: 10px;
   opacity: 0.8;
 }
+/* Above the hero's edge gradient, which is a sibling of the globe. */
 .globe .cesium-viewer-bottom {
-  left: auto;
-  right: 8px;
-  padding-right: 0;
+  z-index: 2;
 }
 .globe .cesium-credit-logoContainer img {
   height: 18px;
