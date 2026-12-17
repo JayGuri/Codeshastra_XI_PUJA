@@ -20,6 +20,7 @@ export type ListingPage = S["ListingPage"];
 export type ListingIn = S["ListingIn"];
 export type Entry = S["EntryOut"];
 export type Photo = S["PhotoOut"];
+export type Place = S["Place"];
 export type GroupType = TripRequest["group_type"];
 export type BudgetTier = TripRequest["budget_tier"];
 export type Pace = TripRequest["pace"];

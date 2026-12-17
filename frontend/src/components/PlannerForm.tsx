@@ -29,10 +29,12 @@ type Props = {
   /** The last failed submission; field errors (422) are shown on their fields. */
   serverError?: Error | null;
   onSubmit: (req: TripRequest) => void;
+  /** Called when the From or To field loses focus, so the page can preview the route. */
+  onPlaceCommit?: (field: "origin" | "destination", value: string) => void;
   today?: string;
 };
 
-export function PlannerForm({ meta, submitting, serverError, onSubmit, today = isoDate(new Date()) }: Props) {
+export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCommit, today = isoDate(new Date()) }: Props) {
   const limits = meta?.limits ?? DEFAULT_LIMITS;
   const [f, setF] = useState<PlanForm>(emptyForm);
   const [step, setStep] = useState(0);
@@ -143,8 +145,8 @@ export function PlannerForm({ meta, submitting, serverError, onSubmit, today = i
         {step === 0 && (
           <fieldset className="grid gap-5 sm:grid-cols-2">
             <legend className="sr-only">Where and when</legend>
-            <Input label="From" name="origin" value={f.origin} onChange={(e) => set("origin", e.target.value)} error={errors.origin} placeholder="e.g. Mumbai" autoComplete="off" maxLength={120} />
-            <Input label="To" name="destination" value={f.destination} onChange={(e) => set("destination", e.target.value)} error={errors.destination} placeholder="e.g. Jaipur" autoComplete="off" maxLength={120} />
+            <Input label="From" name="origin" value={f.origin} onChange={(e) => set("origin", e.target.value)} onBlur={(e) => onPlaceCommit?.("origin", e.target.value)} error={errors.origin} placeholder="e.g. Mumbai" autoComplete="off" maxLength={120} />
+            <Input label="To" name="destination" value={f.destination} onChange={(e) => set("destination", e.target.value)} onBlur={(e) => onPlaceCommit?.("destination", e.target.value)} error={errors.destination} placeholder="e.g. Jaipur" autoComplete="off" maxLength={120} />
             <Input
               label="Start date"
               name="start_date"

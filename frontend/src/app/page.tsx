@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Globe } from "@/components/Globe";
 import { ButtonLink } from "@/components/ui";
 
 const STEPS = [
@@ -31,29 +32,31 @@ export default function Home() {
   const featured = process.env.NEXT_PUBLIC_FEATURED_SHARE_ID;
   return (
     <>
-      <section className="graticule border-b border-rule">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.1fr_1fr] md:py-20">
-          <div className="flex flex-col items-start gap-6">
-            <h1 className="text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">Trip plans you can check.</h1>
-            <p className="max-w-xl text-lg text-ink-soft sm:text-xl">
-              Tell us where you&apos;re going, when, with whom and on what budget. You get a day-by-day plan where each place is
-              looked up on the map, each day has its weather, and the budget is added up line by line.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/plan" variant="accent">
-                Plan a trip
-              </ButtonLink>
-              <ButtonLink href="/community" variant="secondary">
-                Browse group trips
-              </ButtonLink>
-            </div>
-            {featured && (
-              <Link href={`/s/${encodeURIComponent(featured)}`} className="font-semibold text-vermilion-deep underline underline-offset-4 hover:text-ink">
-                See a plan made with PUJA
-              </Link>
-            )}
+      <section className="relative isolate overflow-hidden border-b border-ink bg-[#05070d] text-paper">
+        <div className="absolute inset-y-0 -right-1/3 w-[130%] [mask-image:linear-gradient(to_right,transparent,black_22%)] sm:-right-1/4 sm:w-[95%] lg:-right-[6%] lg:w-[62%]">
+          <Globe spin interactive={false} altitude={9_000_000} className="h-full w-full" />
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#05070d] via-[#05070d]/75 to-transparent lg:via-[#05070d]/40" />
+        <div className="relative mx-auto flex min-h-[min(46rem,82dvh)] max-w-6xl flex-col justify-center gap-6 px-4 py-16 sm:px-6">
+          <p className="font-semibold uppercase tracking-[0.18em] text-marigold">PUJA Travels</p>
+          <h1 className="max-w-2xl text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">Trip plans you can check.</h1>
+          <p className="max-w-lg text-lg text-paper/80 sm:text-xl">
+            Tell us where you&apos;re going, when, with whom and on what budget. You get a day-by-day plan where each place is looked
+            up on the map, each day has its weather, and the budget is added up line by line, all on a globe you can spin.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href="/plan" variant="accent">
+              Plan a trip
+            </ButtonLink>
+            <ButtonLink href="/community" variant="secondary">
+              Browse group trips
+            </ButtonLink>
           </div>
-          <RouteIllustration />
+          {featured && (
+            <Link href={`/s/${encodeURIComponent(featured)}`} className="font-semibold text-marigold underline underline-offset-4 hover:text-paper">
+              See a plan made with PUJA
+            </Link>
+          )}
         </div>
       </section>
 
@@ -102,10 +105,10 @@ export default function Home() {
         </div>
         <ul className="flex flex-col divide-y divide-rule border-y border-rule">
           {[
-            ["OpenStreetMap", "https://www.openstreetmap.org", "Locations of your destination and of every place in the plan."],
+            ["OpenStreetMap", "https://www.openstreetmap.org", "Locations of your destination and of every place in the plan, found through Nominatim and Photon."],
             ["Open-Meteo", "https://open-meteo.com", "Daily forecast, or historical weather for the same dates when the trip is further out."],
             ["Wikivoyage", "https://en.wikivoyage.org", "The destination's travel guide, used as background for the plan."],
-            ["OpenFreeMap", "https://openfreemap.org", "Map tiles for the globe."],
+            ["CesiumJS", "https://cesium.com/platform/cesiumjs/", "The 3D globe, with Natural Earth II imagery and OpenStreetMap streets up close."],
           ].map(([name, href, what]) => (
             <li key={name} className="flex flex-col gap-1 py-4 sm:flex-row sm:gap-6">
               <a href={href} className="w-40 shrink-0 font-semibold underline decoration-rule underline-offset-4 hover:decoration-ink">
@@ -129,56 +132,5 @@ export default function Home() {
         </div>
       </section>
     </>
-  );
-}
-
-/** Decorative: a globe drawn as an atlas graticule with a dashed great-circle route and stamped endpoints. */
-function RouteIllustration() {
-  return (
-    <svg viewBox="0 0 440 400" className="mx-auto w-full max-w-md" aria-hidden="true">
-      <g fill="none" stroke="var(--color-ink)" strokeOpacity="0.22">
-        <circle cx="220" cy="200" r="170" strokeOpacity="0.55" strokeWidth="1.5" />
-        {[40, 85, 125, 155].map((rx) => (
-          <ellipse key={rx} cx="220" cy="200" rx={rx} ry="170" />
-        ))}
-        <line x1="220" y1="30" x2="220" y2="370" />
-        {[-120, -60, 0, 60, 120].map((dy) => {
-          const half = Math.sqrt(170 * 170 - dy * dy);
-          return <ellipse key={dy} cx="220" cy={200 + dy} rx={half} ry={half * 0.18} />;
-        })}
-      </g>
-      <path
-        d="M128 268 C 150 150, 250 92, 318 128"
-        fill="none"
-        stroke="var(--color-vermilion)"
-        strokeWidth="3"
-        strokeDasharray="9 8"
-        strokeLinecap="round"
-        pathLength={900}
-        style={{ ["--path-length" as string]: 900 }}
-        className="motion-safe:animate-draw"
-      />
-      <g className="motion-safe:animate-fade-in">
-        <circle cx="128" cy="268" r="8" fill="var(--color-ink)" />
-        <g transform="translate(318 128)">
-          <circle r="22" fill="var(--color-paper)" stroke="var(--color-vermilion)" strokeWidth="2.5" />
-          <circle r="16" fill="none" stroke="var(--color-vermilion)" strokeDasharray="2 2.5" />
-          <circle r="6" fill="var(--color-vermilion)" />
-        </g>
-        {[
-          [352, 178, 1],
-          [384, 214, 2],
-          [348, 246, 3],
-        ].map(([x, y, n]) => (
-          <g key={n} transform={`translate(${x} ${y})`}>
-            <circle r="13" fill="var(--color-marigold)" stroke="var(--color-ink)" strokeWidth="1.5" />
-            <text textAnchor="middle" dy="5" fontSize="14" fontFamily="var(--font-display)" fill="var(--color-ink)">
-              {n}
-            </text>
-          </g>
-        ))}
-        <path d="M330 146 L352 165 M362 190 L376 202 M374 226 L360 236" stroke="var(--color-ink)" strokeWidth="1.5" strokeDasharray="3 4" />
-      </g>
-    </svg>
   );
 }

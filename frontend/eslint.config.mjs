@@ -13,6 +13,7 @@ const config = [
       "playwright-report/**",
       "test-results/**",
       "screenshots/**",
+      "public/cesium/**",
     ],
   },
 ];

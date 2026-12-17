@@ -97,7 +97,26 @@
   border-color: var(--color-rule);
 }
 
-/* Faint graticule used behind the landing hero and empty states. */
+/* Cesium globe: keep the attribution (required by the imagery licences) but small. */
+.globe .cesium-widget-credits {
+  font-size: 10px;
+  opacity: 0.8;
+}
+.globe .cesium-viewer-bottom {
+  left: auto;
+  right: 8px;
+  padding-right: 0;
+}
+.globe .cesium-credit-logoContainer img {
+  height: 18px;
+  width: auto;
+}
+/* Shown in place of a decorative globe when WebGL is unavailable. */
+.globe-fallback {
+  background: radial-gradient(circle at 60% 50%, rgb(70 110 170 / 0.55), rgb(20 33 61 / 0.6) 32%, transparent 33%), #05070d;
+}
+
+/* Faint graticule used behind empty states. */
 @utility graticule {
   background-image:
     linear-gradient(to right, rgb(20 33 61 / 0.05) 1px, transparent 1px),

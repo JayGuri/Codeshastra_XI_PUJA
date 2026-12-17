@@ -107,5 +107,5 @@ owner.** The rebuilt app needs neither.
 
 ## Credits
 
-Map data © OpenStreetMap contributors (ODbL) · tiles by OpenFreeMap · weather by Open-Meteo
+Map data © OpenStreetMap contributors (ODbL) · globe by CesiumJS with Natural Earth II imagery · weather by Open-Meteo
 (CC BY 4.0) · guide text from Wikivoyage (CC BY-SA 4.0). MIT licensed — see `LICENSE`.

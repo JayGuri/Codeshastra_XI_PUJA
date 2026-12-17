@@ -116,8 +116,8 @@ export function ItineraryView({ it, onShowDay }: { it: Itinerary; onShowDay?: (d
           {it.tips.length > 0 && (
             <Section title="Tips">
               <ul className="flex flex-col gap-2">
-                {it.tips.map((t) => (
-                  <li key={t} className="flex gap-3">
+                {it.tips.map((t, i) => (
+                  <li key={i} className="flex gap-3">
                     <span aria-hidden="true" className="mt-2.5 h-px w-4 shrink-0 bg-vermilion" />
                     <span>{t}</span>
                   </li>
@@ -128,8 +128,8 @@ export function ItineraryView({ it, onShowDay }: { it: Itinerary; onShowDay?: (d
           {it.packing.length > 0 && (
             <Section title="Packing list">
               <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-                {it.packing.map((p) => (
-                  <li key={p} className="flex gap-2.5">
+                {it.packing.map((p, i) => (
+                  <li key={i} className="flex gap-2.5">
                     <span aria-hidden="true" className="mt-1.5 size-3.5 shrink-0 rounded-sm border border-ink/50" />
                     <span>{p}</span>
                   </li>

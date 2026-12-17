@@ -44,3 +44,9 @@ Thumbs.db
 # Local tooling
 .github/modernize/
 .claude/worktrees/
+
+# CesiumJS assets, copied from node_modules by frontend/scripts/copy-cesium.mjs
+frontend/public/cesium/
+
+# Browser-test screenshots and logs
+.playwright-mcp/

@@ -7,18 +7,26 @@ import { useState } from "react";
 import { ItineraryView } from "@/components/ItineraryView";
 import { ProgressView } from "@/components/ProgressView";
 import { RequireAuth } from "@/components/RequireAuth";
+import { RoutePreview } from "@/components/RoutePreview";
 import { panelProps, Tabs } from "@/components/Tabs";
 import { TripMap } from "@/components/TripMap";
 import { DeleteTripDialog, PublishDialog, RefineChat, RenameDialog, ShareDialog, VersionsDialog } from "@/components/TripTools";
 import { Alert, Badge, Button, ButtonLink, cx, EmptyState, ErrorState, LoadingBlock } from "@/components/ui";
 import { api, ApiError, errorMessage, type TripOut } from "@/lib/api";
 import { dateRange } from "@/lib/format";
+import { isResourceId } from "@/lib/resource-id";
 
 export default function TripPage() {
   const { id } = useParams<{ id: string }>();
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <RequireAuth>{() => <TripLoader id={id} />}</RequireAuth>
+      {isResourceId(id) ? (
+        <RequireAuth>{() => <TripLoader id={id} />}</RequireAuth>
+      ) : (
+        <EmptyState title="Invalid trip link" action={<ButtonLink href="/trips">Your trips</ButtonLink>}>
+          This trip URL isn&apos;t valid.
+        </EmptyState>
+      )}
     </div>
   );
 }
@@ -26,7 +34,7 @@ export default function TripPage() {
 function TripLoader({ id }: { id: string }) {
   const trip = useQuery({
     queryKey: ["trip", id],
-    queryFn: () => api<TripOut>(`/trips/${id}`),
+    queryFn: () => api<TripOut>(`/trips/${encodeURIComponent(id)}`),
     refetchInterval: (q) => (q.state.data?.status === "generating" ? 1500 : false),
     refetchIntervalInBackground: true,
   });
@@ -73,16 +81,17 @@ function Generating({ trip }: { trip: TripOut }) {
   return (
     <div className="flex flex-col gap-8">
       <TripHeading trip={trip} />
-      <div className="grid gap-10 md:grid-cols-[1fr_18rem]">
+      <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <section aria-labelledby="progress-title" className="flex flex-col gap-4">
           <h2 id="progress-title" className="text-3xl">
             Making your plan
           </h2>
           <ProgressView progress={trip.progress} />
         </section>
-        <aside className="h-fit rounded-[var(--radius-card)] border border-dashed border-ink/30 p-5 text-ink-soft">
-          <p>This usually takes a minute or two. You can leave this page: the plan keeps going and will be in My trips when it&apos;s ready.</p>
-        </aside>
+        <div className="flex flex-col gap-4">
+          <RoutePreview origin={trip.origin} destination={trip.destination} className="h-[28rem]" />
+          <p className="text-ink-soft">This usually takes a minute or two. You can leave this page: the plan keeps going and will be in My trips when it&apos;s ready.</p>
+        </div>
       </div>
     </div>
   );
@@ -192,7 +201,7 @@ function Workspace({ trip }: { trip: TripOut }) {
           />
         </div>
         <div className="no-print flex flex-col gap-6 lg:sticky lg:top-24 lg:h-[calc(100dvh-7rem)]">
-          <div {...panelProps("trip", "map")} className={cx(tab !== "map" && "hidden", "lg:block lg:h-[45%] lg:min-h-0")}>
+          <div {...panelProps("trip", "map")} className={cx(tab !== "map" && "hidden", "lg:block lg:h-[58%] lg:min-h-0")}>
             <TripMap itinerary={it} day={day} onDayChange={setDay} className="h-[60dvh] min-h-[320px] lg:h-auto lg:min-h-0 lg:flex-1" />
           </div>
           <div {...panelProps("trip", "chat")} className={cx(tab !== "chat" && "hidden", "lg:block lg:min-h-0 lg:flex-1")}>

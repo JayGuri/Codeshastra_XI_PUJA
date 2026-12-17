@@ -70,10 +70,10 @@ export default function About() {
             for destination guides (CC BY-SA).
           </li>
           <li>
-            <a className="underline underline-offset-4" href="https://openfreemap.org">
-              OpenFreeMap
+            <a className="underline underline-offset-4" href="https://cesium.com/platform/cesiumjs/">
+              CesiumJS
             </a>{" "}
-            for map tiles, drawn with MapLibre.
+            for the 3D globe, with Natural Earth II imagery and OpenStreetMap streets up close (or Cesium ion terrain and aerial imagery when a token is set).
           </li>
         </ul>
       </section>

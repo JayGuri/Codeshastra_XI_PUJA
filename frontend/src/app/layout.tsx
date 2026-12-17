@@ -34,8 +34,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="no-print border-t border-rule">
             <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-ink-faint sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <p>
-                Maps © <a className="underline hover:text-ink" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, tiles by{" "}
-                <a className="underline hover:text-ink" href="https://openfreemap.org">OpenFreeMap</a>. Weather by{" "}
+                Maps © <a className="underline hover:text-ink" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, globe by{" "}
+                <a className="underline hover:text-ink" href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>. Weather by{" "}
                 <a className="underline hover:text-ink" href="https://open-meteo.com">Open-Meteo</a>. Guides from{" "}
                 <a className="underline hover:text-ink" href="https://en.wikivoyage.org">Wikivoyage</a>.
               </p>

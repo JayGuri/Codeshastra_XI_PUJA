@@ -7,7 +7,7 @@ for them are recorded inline; `IMPLEMENTATION_LOG.md` records when each landed.
 
 ```
  Browser ──► Next.js (frontend/, port 3000)
-               │  pages, UI, MapLibre globe
+               │  pages, UI, Cesium globe
                │  /api/* is proxied to the backend (same origin → httpOnly cookie auth, no CORS)
                ▼
             FastAPI (backend/, port 8000)
@@ -38,7 +38,7 @@ Ollama model works with none.
 | **Two LLM adapters** (Anthropic native, OpenAI-compatible) over raw `httpx` | Covers Claude, Gemini, OpenAI, Groq, OpenRouter and Ollama with ~150 lines and no SDK lock-in. Forced tool use (Anthropic) / `json_schema` response format (others) for structured output. |
 | **No LLM configured → honest 503** | `/api/meta` reports `llm_configured: false`; the UI shows setup steps. No canned itineraries. |
 | **In-process background tasks + polling** | Generation takes 10–90 s. A task per trip writes progress to the DB; the client polls `GET /api/trips/{id}`. Works through any proxy. Ceiling: one backend process (see §7). |
-| **MapLibre GL globe + OpenFreeMap tiles** instead of Cesium + Google Maps | 3D globe projection with no token or key, much lighter than Cesium, one map component instead of three copies. Long legs drawn as great-circle arcs (driving directions across oceans were the old failure). |
+| **Self-hosted CesiumJS globe, token optional** instead of Cesium-from-CDN with a committed ion token + Google Maps | Keeps the original app's 3D look (satellite globe, glowing route, fly-in) while working with no key: Natural Earth II imagery ships with CesiumJS and OpenStreetMap streets fade in near the ground; a Cesium ion token adds world terrain, aerial imagery and 3D buildings. One component instead of three copies. Long legs drawn as great-circle arcs (driving directions across oceans were the old failure). |
 | **Session cookie auth** (argon2id + random token, hashed at rest) instead of JWT | Revocable on logout, nothing sensitive in the browser, simple. |
 | **SQLite default, Postgres-ready** | Zero setup for a demo; `DATABASE_URL` switches to Postgres for real deployment. Alembic migrations from day one. |
 | **TypeScript frontend, types generated from OpenAPI** | Pydantic schemas are the single source of truth for the contract. |
@@ -205,7 +205,7 @@ is needed.
 ## 8. Frontend
 
 Next.js (App Router) + TypeScript + Tailwind CSS 4. Data via TanStack Query over a typed client
-generated from OpenAPI. MapLibre GL with the globe projection. Pages: landing, sign in / sign up,
+generated from OpenAPI. CesiumJS globe (self-hosted from `public/cesium`, loaded on demand). Pages: landing, sign in / sign up,
 plan (new trip wizard), trips (mine), trip detail (timeline + globe + chat + versions + share),
 shared trip, community (browse / detail / publish), journal (per trip), about.
 

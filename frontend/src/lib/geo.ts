@@ -35,6 +35,12 @@ export function greatCircle(a: LngLat, b: LngLat, steps = 64): LngLat[] {
   return out;
 }
 
+/** Great-circle distance in kilometres (haversine). */
+export function distanceKm([lng1, lat1]: LngLat, [lng2, lat2]: LngLat): number {
+  const h = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lng2 - lng1) * rad) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
 /** [[west, south], [east, north]] around the points, or null when there are none. */
 export function bounds(points: LngLat[]): [LngLat, LngLat] | null {
   if (!points.length) return null;
