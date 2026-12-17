@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => dismiss(t.id)}
-              className="grid size-7 place-items-center rounded-full hover:bg-white/10"
+              className="grid size-7 place-items-center rounded-full hover:bg-ink/10"
               aria-label="Dismiss"
             >
               <svg viewBox="0 0 20 20" className="size-3.5" aria-hidden="true" stroke="currentColor" strokeWidth="2.2">

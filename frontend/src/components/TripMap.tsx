@@ -101,7 +101,7 @@ export function TripMap({
         <div role="radiogroup" aria-label="Show on globe" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
           {(["all", ...days.map((d) => d.day)] as const).map((v) => {
             const on = day === v;
-            const color = v === "all" ? "#ffb547" : dayColor(v);
+            const color = v === "all" ? "#1f2a2c" : dayColor(v);
             return (
               <button
                 key={v}
@@ -112,14 +112,14 @@ export function TripMap({
                 onClick={() => onDayChange(v)}
                 className={cx(
                   "flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-all duration-200",
-                  on ? "border-white/30 bg-white/12 text-ink shadow-lift" : "border-white/10 bg-white/[0.03] text-ink-soft hover:border-white/20 hover:text-ink",
+                  on ? "border-ink/30 bg-ink/12 text-ink shadow-lift" : "border-ink/10 bg-ink/[0.03] text-ink-soft hover:border-ink/20 hover:text-ink",
                 )}
               >
                 <span
                   aria-hidden="true"
                   className="size-2.5 rounded-full"
                   style={{
-                    background: v === "all" ? "conic-gradient(#ffb547, #5ec8ff, #ff7ab6, #8cff7a, #ffb547)" : color,
+                    background: v === "all" ? "conic-gradient(#c2532f, #1f6f6b, #b5761a, #6a4c93, #c2532f)" : color,
                     boxShadow: on ? `0 0 10px ${color}` : undefined,
                   }}
                 />

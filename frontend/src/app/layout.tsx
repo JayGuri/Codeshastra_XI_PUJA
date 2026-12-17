@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "Describe a trip and watch it unfold on a 3D globe: a day-by-day plan with every place checked on the map, photos, local tips, weather and a budget added up line by line.",
 };
 
-export const viewport: Viewport = { themeColor: "#060912", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#f6f1e9", colorScheme: "light" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -26,13 +26,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <div className="aurora" aria-hidden="true" />
         <Providers>
           <Header />
           <main id="main" className="flex-1">
             {children}
           </main>
-          <footer className="no-print border-t border-white/[0.06]">
+          <footer className="no-print border-t border-ink/[0.06]">
             <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-ink-faint sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <p>
                 Maps © <a className="underline hover:text-ink" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, globe by{" "}

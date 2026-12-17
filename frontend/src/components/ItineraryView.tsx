@@ -77,8 +77,7 @@ export function ItineraryView({
       {it.getting_there && (
         <Section title="Getting there" kicker="The journey">
           <Card className="relative flex flex-col gap-4 overflow-hidden p-6 sm:flex-row sm:items-center sm:justify-between">
-            <div aria-hidden="true" className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-sky/10 blur-3xl" />
-            <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-4">
               <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sky/15 text-sky">
                 <Icon d={ICON.transport} className="size-6" />
               </span>
@@ -110,7 +109,7 @@ export function ItineraryView({
           <ul className="grid gap-4 md:grid-cols-2">
             {it.lodging.map((l) => (
               <li key={l.name} className="break-avoid reveal">
-                <Card className="flex h-full flex-col gap-3 p-5 transition-colors hover:border-white/20">
+                <Card className="flex h-full flex-col gap-3 p-5 transition-colors hover:border-ink/20">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-start gap-3">
                       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-marigold/15 text-marigold">
@@ -138,7 +137,7 @@ export function ItineraryView({
             <Section title="Local wisdom" kicker="Tips">
               <ul className="flex flex-col gap-3">
                 {it.tips.map((t, i) => (
-                  <li key={i} className="reveal flex gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-3.5">
+                  <li key={i} className="reveal flex gap-3 rounded-2xl border border-ink/[0.06] bg-ink/[0.03] p-3.5">
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-marigold/15 text-sm font-semibold text-marigold">{i + 1}</span>
                     <span>{t}</span>
                   </li>
@@ -150,7 +149,7 @@ export function ItineraryView({
             <Section title="Packing list" kicker="Bring along">
               <ul className="flex flex-wrap gap-2">
                 {it.packing.map((p, i) => (
-                  <li key={i} className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-sm">
+                  <li key={i} className="rounded-full border border-ink/10 bg-ink/[0.04] px-3.5 py-1.5 text-sm">
                     {p}
                   </li>
                 ))}
@@ -165,7 +164,7 @@ export function ItineraryView({
           <ul className="flex flex-col gap-1.5 text-sm">
             {it.sources.map((s) => (
               <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline decoration-white/20 underline-offset-4 hover:decoration-ink">
+                <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline decoration-ink/20 underline-offset-4 hover:decoration-ink">
                   {s.label}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </a>
@@ -186,7 +185,7 @@ function Section({ title, kicker, children }: { title: string; kicker?: string; 
   return (
     <section className="flex flex-col gap-5">
       <div>
-        {kicker && <p className="text-xs font-semibold tracking-[0.2em] text-marigold uppercase">{kicker}</p>}
+        {kicker && <p className="text-xs font-semibold tracking-[0.2em] text-vermilion uppercase">{kicker}</p>}
         <h2 className="text-3xl sm:text-4xl">{title}</h2>
       </div>
       {children}
@@ -215,7 +214,7 @@ function DayBlock({
       <article aria-labelledby={`day-${day.day}-title`} className="flex flex-col gap-6">
         <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-4">
-            <span aria-hidden="true" className="font-display text-7xl leading-[0.8] text-[var(--day)] [text-shadow:0_0_30px_color-mix(in_srgb,var(--day)_55%,transparent)]">
+            <span aria-hidden="true" className="font-display text-7xl leading-[0.8] text-[var(--day)] ">
               {String(day.day).padStart(2, "0")}
             </span>
             <div>
@@ -236,7 +235,7 @@ function DayBlock({
                 onClick={() => onShow(day.day)}
                 className="no-print flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[color-mix(in_srgb,var(--day)_45%,transparent)] bg-[color-mix(in_srgb,var(--day)_10%,transparent)] px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-[color-mix(in_srgb,var(--day)_20%,transparent)]"
               >
-                <span aria-hidden="true" className="size-2 rounded-full bg-[var(--day)] shadow-[0_0_8px_var(--day)]" />
+                <span aria-hidden="true" className="size-2 rounded-full bg-[var(--day)] " />
                 Show on globe<span className="sr-only">: day {day.day}</span>
               </button>
             )}
@@ -270,8 +269,8 @@ function DayBlock({
                       className={cx(
                         "relative z-10 grid size-9 place-items-center rounded-full text-sm font-bold transition-transform duration-300",
                         n
-                          ? "border-2 border-[var(--day)] bg-paper text-ink shadow-[0_0_14px_color-mix(in_srgb,var(--day)_60%,transparent)]"
-                          : "border-2 border-dashed border-white/25 bg-paper text-ink-faint",
+                          ? "border-2 border-[var(--day)] bg-paper text-ink "
+                          : "border-2 border-dashed border-ink/25 bg-paper text-ink-faint",
                         on && "scale-115",
                       )}
                     >
@@ -311,8 +310,8 @@ function StopCard({
   return (
     <div
       className={cx(
-        "group relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-card/70 shadow-lift backdrop-blur-xl transition-[border-color,box-shadow,transform] duration-300 sm:flex-row",
-        on ? "border-[var(--day)] shadow-[0_0_0_1px_var(--day),0_20px_50px_-20px_var(--day)]" : "border-white/[0.08] hover:border-white/20",
+        "group relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border bg-card shadow-lift transition-[border-color,box-shadow,transform] duration-300 sm:flex-row",
+        on ? "border-[var(--day)] shadow-[0_0_0_1px_var(--day),0_20px_50px_-20px_var(--day)]" : "border-ink/[0.08] hover:border-ink/20",
         focusable && "hover:-translate-y-0.5 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-marigold",
       )}
     >
@@ -373,7 +372,7 @@ function StopCard({
         </p>
         <p className="max-w-[62ch] leading-relaxed">{item.description}</p>
         {item.tip && (
-          <p className="mt-1 flex gap-2.5 rounded-xl border border-marigold/20 bg-marigold/[0.07] px-3 py-2 text-sm">
+          <p className="mt-1 flex gap-2.5 rounded-xl border border-marigold/25 bg-marigold-soft px-3 py-2 text-sm">
             <Icon d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4.9 1.1.9 1.8V16h5.2v-.3c0-.7.3-1.4.9-1.8A6 6 0 0 0 12 3z" className="mt-0.5 size-4 text-marigold" />
             <span>
               <span className="font-semibold text-marigold">Insider tip: </span>
@@ -394,7 +393,7 @@ function WeatherChip({ w }: { w: NonNullable<Day["weather"]> }) {
         ? `up to ${Math.round(w.temp_max_c)} °C`
         : null;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-sm">
+    <p className="flex flex-wrap items-center gap-x-2 rounded-full border border-ink/10 bg-ink/[0.04] px-3.5 py-1.5 text-sm">
       <span className="font-semibold">{w.summary}</span>
       {temp && <span className="tabular">{temp}</span>}
       {w.precip_mm != null && w.precip_mm > 0 && <span className="tabular text-sky">{Math.round(w.precip_mm)} mm rain</span>}
@@ -428,11 +427,11 @@ function Cost({ amount, currency, unit, compact }: { amount: number; currency: s
 }
 
 const PARTS = [
-  ["transport", "Getting there and around", "#5ec8ff"],
-  ["lodging", "Stays", "#b18cff"],
-  ["food", "Food", "#ffb547"],
-  ["activities", "Activities", "#ff7ab6"],
-  ["other", "Other", "#8f99b3"],
+  ["transport", "Getting there and around", "#1f6f6b"],
+  ["lodging", "Stays", "#6a4c93"],
+  ["food", "Food", "#b5761a"],
+  ["activities", "Activities", "#c2532f"],
+  ["other", "Other", "#9aa3a3"],
 ] as const;
 
 export function BudgetPanel({ it }: { it: Itinerary }) {
@@ -451,10 +450,9 @@ export function BudgetPanel({ it }: { it: Itinerary }) {
   return (
     <section aria-labelledby="budget-title" className="break-avoid">
       <Card className="relative flex flex-col gap-6 overflow-hidden p-6">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-24 -left-10 size-64 rounded-full bg-marigold/10 blur-3xl" />
-        <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold tracking-[0.2em] text-marigold uppercase">Money</p>
+            <p className="text-xs font-semibold tracking-[0.2em] text-vermilion uppercase">Money</p>
             <h2 id="budget-title" className="text-3xl sm:text-4xl">
               Budget
             </h2>
@@ -472,7 +470,7 @@ export function BudgetPanel({ it }: { it: Itinerary }) {
           ))}
         </dl>
         <div className="flex flex-col gap-2" aria-hidden="true">
-          <div className="flex h-3 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="flex h-3 overflow-hidden rounded-full bg-ink/[0.06]">
             {PARTS.map(([k, , color]) => (
               <span key={k} style={{ width: `${(b.breakdown[k] / sum) * used}%`, background: color }} className="h-full" />
             ))}
@@ -483,7 +481,7 @@ export function BudgetPanel({ it }: { it: Itinerary }) {
           <caption className="sr-only">Estimated cost by category</caption>
           <tbody>
             {PARTS.map(([k, label, color]) => (
-              <tr key={k} className="border-t border-white/[0.06]">
+              <tr key={k} className="border-t border-ink/[0.06]">
                 <th scope="row" className="py-2.5 pr-3 text-left font-medium">
                   <span className="flex items-center gap-2.5">
                     <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: color }} />

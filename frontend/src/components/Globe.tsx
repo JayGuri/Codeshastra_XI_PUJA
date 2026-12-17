@@ -18,8 +18,7 @@ export type GlobeScene = {
 };
 export const EMPTY_SCENE: GlobeScene = { origin: null, destination: null, stops: [], routes: [], pins: [] };
 
-const ARC = "#ffb547";
-const SPACE = "#04060c";
+const ARC = "#e07a4f";
 const SKY = "#5ec8ff";
 
 type Status = "loading" | "ready" | "nowebgl" | "error";
@@ -27,8 +26,8 @@ type Hit = { point: GlobePoint; stopId?: string };
 type Picked = { key: string; point: GlobePoint };
 
 /**
- * A CesiumJS globe in night-flight style: a glowing great-circle arc from origin to destination, raised like a flight
- * path, glowing day routes, numbered beacons for stops (in each day's colour) and journal pins. The camera flies from
+ * A CesiumJS globe in travel-journal style: a great-circle arc from origin to destination, raised like a flight
+ * path, day routes drawn like a printed map, numbered beacons for stops (in each day's colour) and journal pins. The camera flies from
  * orbit to the route, then down to the stops. `focus` highlights a stop and flies to it; `onSelect` reports clicks.
  * Decorative when `label` is omitted; `spin` turns the globe slowly while there is nothing to show.
  */
@@ -157,7 +156,7 @@ export function Globe({
   if (status === "nowebgl" || status === "error") {
     if (!label) return <div aria-hidden="true" className={cx("globe-fallback", className)} />;
     return (
-      <div className={cx("graticule grid place-items-center rounded-[var(--radius-card)] border border-dashed border-white/15 p-6 text-center", className)}>
+      <div className={cx("graticule grid place-items-center rounded-[var(--radius-card)] border border-dashed border-ink/15 p-6 text-center", className)}>
         <p className="max-w-sm text-ink-soft">
           {status === "nowebgl"
             ? "Your browser can't show the 3D globe (WebGL is turned off or not supported)."
@@ -171,8 +170,7 @@ export function Globe({
   const shown = picked && picked.key === key ? picked.point : null;
   return (
     <div
-      className={cx("relative overflow-hidden", label && "rounded-[var(--radius-card)] border border-white/10 shadow-lift", className)}
-      style={{ background: SPACE }}
+      className={cx("relative overflow-hidden", label && "rounded-[var(--radius-card)] border border-ink/10 shadow-lift", className)}
     >
       <div ref={box} className="globe absolute inset-0" {...(label ? { role: "region", "aria-label": label } : { "aria-hidden": true })} />
       {status === "loading" && (
@@ -196,7 +194,7 @@ export function Globe({
               type="button"
               onClick={() => setPicked(null)}
               aria-label="Close"
-              className="-m-1 grid size-7 place-items-center rounded-full text-ink-soft hover:bg-white/10 hover:text-ink"
+              className="-m-1 grid size-7 place-items-center rounded-full text-ink-soft hover:bg-ink/10 hover:text-ink"
             >
               ×
             </button>
@@ -228,19 +226,19 @@ const canvas = (key: string, w: number, h: number, paint: (g: CanvasRenderingCon
 function stopImage(n: string, color: string) {
   return canvas(`stop:${n}:${color}`, 112, 112, (g) => {
     const halo = g.createRadialGradient(56, 56, 14, 56, 56, 54);
-    halo.addColorStop(0, `${color}cc`);
-    halo.addColorStop(0.45, `${color}44`);
+    halo.addColorStop(0, `${color}55`);
+    halo.addColorStop(0.45, `${color}18`);
     halo.addColorStop(1, `${color}00`);
     g.fillStyle = halo;
     g.fillRect(0, 0, 112, 112);
     g.beginPath();
     g.arc(56, 56, 25, 0, Math.PI * 2);
-    g.fillStyle = "#070b16";
+    g.fillStyle = "#fffdf9";
     g.fill();
     g.lineWidth = 5;
     g.strokeStyle = color;
     g.stroke();
-    g.fillStyle = "#ffffff";
+    g.fillStyle = "#1f2a2c";
     g.font = "700 26px Inter, system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
@@ -268,7 +266,7 @@ function pinImage(top: string, bottom: string) {
     fill.addColorStop(0, top);
     fill.addColorStop(1, bottom);
     g.shadowColor = bottom;
-    g.shadowBlur = 18;
+    g.shadowBlur = 8;
     g.fillStyle = fill;
     g.fill();
     g.shadowBlur = 0;
@@ -277,11 +275,11 @@ function pinImage(top: string, bottom: string) {
     g.stroke();
     g.beginPath();
     g.arc(cx, cy, r * 0.42, 0, Math.PI * 2);
-    g.fillStyle = "#070b16";
+    g.fillStyle = "#fffdf9";
     g.fill();
     g.beginPath();
     g.arc(cx, cy, r * 0.18, 0, Math.PI * 2);
-    g.fillStyle = "#ffffff";
+    g.fillStyle = "#1f2a2c";
     g.fill();
   });
 }
@@ -328,9 +326,9 @@ function draw(
     const positions = C.Cartesian3.fromDegreesArray(r.path.flat());
     const color = C.Color.fromCssColorString(r.color);
     viewer.entities.add({
-      polyline: { positions, width: 16, clampToGround: true, material: new C.PolylineGlowMaterialProperty({ glowPower: 0.18, taperPower: 1, color: color.withAlpha(0.85) }) },
+      polyline: { positions, width: 9, clampToGround: true, material: C.Color.WHITE.withAlpha(0.95) },
     });
-    viewer.entities.add({ polyline: { positions, width: 2.5, clampToGround: true, material: C.Color.WHITE.withAlpha(0.9) } });
+    viewer.entities.add({ polyline: { positions, width: 5, clampToGround: true, material: color } });
   }
 
   let raf = 0;
@@ -366,12 +364,12 @@ function draw(
     }
   }
 
-  const pill = (text: string, offsetY: number, color = "#ffffff") => ({
+  const pill = (text: string, offsetY: number, color = "#1f2a2c") => ({
     text,
     font: "600 14px Inter, system-ui, sans-serif",
     fillColor: C.Color.fromCssColorString(color),
     showBackground: true,
-    backgroundColor: C.Color.fromCssColorString("#070b16").withAlpha(0.82),
+    backgroundColor: C.Color.fromCssColorString("#fffdf9").withAlpha(0.94),
     backgroundPadding: new C.Cartesian2(10, 6),
     verticalOrigin: C.VerticalOrigin.BOTTOM,
     pixelOffset: new C.Cartesian2(0, offsetY),
@@ -385,8 +383,8 @@ function draw(
     ...onTop,
   });
   const same = o && d && o.lng === d.lng && o.lat === d.lat;
-  if (o) add({ detail: "Start", ...o }, { billboard: pin("#8ee6ff", "#2a9fd6"), label: pill(o.title, -62, "#bfefff") });
-  if (d && !same) add({ detail: "Destination", ...d }, { billboard: pin("#ffd27a", "#ff7a59"), label: pill(d.title, -62, "#ffe2b0") });
+  if (o) add({ detail: "Start", ...o }, { billboard: pin("#3a9a94", "#1f6f6b"), label: pill(o.title, -62) });
+  if (d && !same) add({ detail: "Destination", ...d }, { billboard: pin("#e07a4f", "#c2532f"), label: pill(d.title, -62) });
   for (const p of s.pins) add(p, { billboard: { image: stopImage("✎", SKY), scale: 0.42, ...onTop } });
   for (const p of s.stops) {
     const e = add(

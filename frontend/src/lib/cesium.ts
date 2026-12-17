@@ -44,7 +44,7 @@ export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
  * A Viewer with every widget switched off. With a Cesium ion token (NEXT_PUBLIC_CESIUM_ION_TOKEN): world terrain,
  * Bing aerial imagery with labels and OSM 3D buildings. Without one: EOX's Sentinel-2 cloudless 2016 satellite
  * mosaic (CC BY 4.0) over the Natural Earth II imagery bundled with CesiumJS (shown if EOX can't be reached), with
- * Esri's keyless dark-grey street canvas fading in at city level, so glowing routes read like a night map.
+ * Esri's keyless light-grey street canvas fading in at city level, so routes read like a printed map.
  */
 export function createGlobe(C: Cesium, container: HTMLElement, interactive: boolean, altitude = 20_000_000) {
   const token = process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN;
@@ -66,8 +66,14 @@ export function createGlobe(C: Cesium, container: HTMLElement, interactive: bool
     navigationHelpButton: false,
     requestRenderMode: true,
     maximumRenderTimeChange: Infinity,
+    skyBox: false, // no starfield: the globe floats on the page's paper
+    contextOptions: { webgl: { alpha: true } },
   });
   const { scene, camera } = viewer;
+  scene.backgroundColor = C.Color.TRANSPARENT;
+  if (scene.sun) scene.sun.show = false;
+  if (scene.moon) scene.moon.show = false;
+  if (scene.skyAtmosphere) scene.skyAtmosphere.show = false; // its dark rim shows on a light page
   camera.setView({ destination: C.Cartesian3.fromDegrees(78, 20, altitude) });
   viewer.cesiumWidget.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
   const controls = scene.screenSpaceCameraController;
@@ -94,7 +100,7 @@ export function createGlobe(C: Cesium, container: HTMLElement, interactive: bool
     );
     const streets = viewer.imageryLayers.addImageryProvider(
       new C.UrlTemplateImageryProvider({
-        url: "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        url: "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
         maximumLevel: 16,
         credit: new C.Credit("Esri, HERE, Garmin, © OpenStreetMap contributors", true),
       }),

@@ -8,11 +8,11 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 const variants = {
   primary:
-    "border border-marigold/60 bg-gradient-to-r from-marigold to-vermilion text-space shadow-glow hover:brightness-110 hover:-translate-y-px active:translate-y-0",
-  accent: "border border-vermilion bg-vermilion text-space hover:brightness-110 hover:-translate-y-px active:translate-y-0",
-  secondary: "border border-white/12 bg-white/[0.04] text-ink backdrop-blur hover:border-white/25 hover:bg-white/[0.08]",
-  ghost: "border border-transparent bg-transparent text-ink hover:bg-white/[0.06]",
-  danger: "border border-crimson bg-crimson text-space hover:brightness-110",
+    "border border-vermilion bg-vermilion text-white shadow-glow hover:bg-vermilion-deep hover:-translate-y-px active:translate-y-0",
+  accent: "border border-sky bg-sky text-white hover:brightness-110 hover:-translate-y-px active:translate-y-0",
+  secondary: "border border-rule bg-card text-ink hover:border-ink/30",
+  ghost: "border border-transparent bg-transparent text-ink hover:bg-ink/[0.06]",
+  danger: "border border-crimson bg-crimson text-white hover:brightness-110",
 } as const;
 const sizes = { sm: "h-9 px-3 text-sm gap-1.5", md: "h-11 px-5 text-[0.95rem] gap-2", lg: "h-13 px-7 text-base gap-2" } as const;
 
@@ -115,9 +115,9 @@ export function FieldMessage({ id, error, hint }: { id: string; error?: string; 
 
 const control = (error?: string) =>
   cx(
-    "w-full rounded-[var(--radius-control)] border bg-white/[0.04] px-3.5 text-ink placeholder:text-ink-faint/80",
-    "transition-colors duration-150 focus-visible:outline-offset-0 focus:bg-white/[0.07]",
-    error ? "border-crimson" : "border-white/12 hover:border-white/25",
+    "w-full rounded-[var(--radius-control)] border bg-ink/[0.04] px-3.5 text-ink placeholder:text-ink-faint/80",
+    "transition-colors duration-150 focus-visible:outline-offset-0 focus:bg-ink/[0.07]",
+    error ? "border-crimson" : "border-ink/12 hover:border-ink/25",
   );
 
 export function Input({ label, error, hint, optional, id, className, ...rest }: FieldProps & ComponentProps<"input">) {
@@ -183,7 +183,7 @@ export function Select({
 // ── Display ───────────────────────────────────────────────────────────────────────────────────
 
 const tones = {
-  neutral: "bg-white/[0.06] text-ink-soft border-white/10",
+  neutral: "bg-ink/[0.06] text-ink-soft border-ink/10",
   ink: "bg-ink text-paper border-ink",
   accent: "bg-vermilion/10 text-vermilion-deep border-vermilion/30",
   marigold: "bg-marigold-soft text-marigold border-marigold/40",
@@ -205,11 +205,11 @@ export function Badge({ tone = "neutral", className, ...rest }: ComponentProps<"
 }
 
 export function Card({ className, ...rest }: ComponentProps<"div">) {
-  return <div className={cx("rounded-[var(--radius-card)] border border-white/[0.08] bg-card/70 shadow-lift backdrop-blur-xl", className)} {...rest} />;
+  return <div className={cx("rounded-[var(--radius-card)] border border-ink/[0.08] bg-card shadow-lift", className)} {...rest} />;
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-white/[0.06]", className)} />;
+  return <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-ink/[0.06]", className)} />;
 }
 
 /** Page-level loading placeholder; announces itself once to screen readers. */
@@ -280,7 +280,7 @@ export function ErrorState({ error, onRetry, title = "This didn't load" }: { err
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="graticule flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-dashed border-white/15 p-8 sm:items-center sm:text-center">
+    <div className="graticule flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-dashed border-ink/15 p-8 sm:items-center sm:text-center">
       <Postmark className="size-14 text-vermilion" />
       <h2 className="text-2xl">{title}</h2>
       {children && <div className="max-w-md text-ink-soft">{children}</div>}

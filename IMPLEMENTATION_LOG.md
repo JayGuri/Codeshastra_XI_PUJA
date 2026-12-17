@@ -76,7 +76,7 @@ Newest entries at the bottom. Each entry: what changed, why, and how it was chec
 ## 2026-12-17 — Safarnama: visual redesign and planner upgrade
 
 - **New name:** Safarnama ("the story of a journey"). New logo, favicon and titles.
-- **Theme:** "night flight" dark theme. It uses glass panels, an aurora backdrop, marigold and coral accents, Fraunces display type and Inter body text. Cards reveal on scroll using CSS view timelines, and reduced motion is respected.
+- **Theme (revised same day):** a light, warm "travel journal" theme. Cream paper, slate ink, a terracotta accent with deep teal, and earthy day colours. The globe floats on the page with no starfield, over a light street map. Glows, gradient text and aurora were dropped as too generic.
 - **Globe:**
   - Custom canvas beacons, numbered and coloured per day, replace the default pins. Origin and destination use teardrop pins.
   - Day routes glow and follow real roads (OSRM), falling back to straight lines when OSRM is unavailable.

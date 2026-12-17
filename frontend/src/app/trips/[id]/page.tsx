@@ -63,7 +63,7 @@ function TripLoader({ id }: { id: string }) {
 function TripHeading({ trip, children }: { trip: TripOut; children?: React.ReactNode }) {
   const cover = trip.itinerary?.cover;
   return (
-    <div className="relative isolate flex min-h-56 flex-col gap-4 overflow-hidden rounded-[var(--radius-card)] border border-white/[0.08] p-6 lg:flex-row lg:items-end lg:justify-between">
+    <div className="relative isolate flex min-h-56 flex-col gap-4 overflow-hidden rounded-[var(--radius-card)] border border-ink/[0.08] p-6 lg:flex-row lg:items-end lg:justify-between">
       {cover ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- remote Wikipedia photo of the destination */}
@@ -78,9 +78,9 @@ function TripHeading({ trip, children }: { trip: TripOut; children?: React.React
           </a>
         </>
       ) : (
-        <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_20%_0%,#ffb54733,transparent_60%),radial-gradient(ellipse_at_90%_100%,#5ec8ff26,transparent_55%)]" />
+        <div aria-hidden="true" className="absolute inset-0 -z-20 bg-card" />
       )}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-paper via-paper/75 to-paper/10" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-card via-card/85 to-card/20" />
       <div className="flex flex-col gap-1.5">
         <Link href="/trips" className="no-print text-sm font-semibold text-ink-soft hover:text-ink">
           ← My trips

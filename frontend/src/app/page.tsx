@@ -36,37 +36,26 @@ const SOURCES = [
 ];
 
 const PREVIEW = [
-  { n: 1, t: "09:00", title: "Sunrise at the old fort", cat: "Sight", c: "#ffb547" },
-  { n: 2, t: "12:30", title: "Thali at a family-run canteen", cat: "Food", c: "#ffb547" },
-  { n: 3, t: "16:00", title: "Lakeside walk to the ghats", cat: "Activity", c: "#ffb547" },
+  { n: 1, t: "09:00", title: "Sunrise at the old fort", cat: "Sight", c: "#c2532f" },
+  { n: 2, t: "12:30", title: "Thali at a family-run canteen", cat: "Food", c: "#c2532f" },
+  { n: 3, t: "16:00", title: "Lakeside walk to the ghats", cat: "Activity", c: "#c2532f" },
 ];
 
 export default function Home() {
   const featured = process.env.NEXT_PUBLIC_FEATURED_SHARE_ID;
   return (
     <>
-      <section className="relative isolate -mt-px overflow-hidden border-b border-white/[0.06]">
-        <div className="absolute inset-y-0 -right-1/3 w-[130%] sm:-right-1/4 sm:w-[95%] lg:-right-[4%] lg:w-[64%]">
-          <Globe spin interactive={false} altitude={9_000_000} className="h-full w-full" />
-          {/* Blends the starfield's left edge into the page; a CSS mask here stops some browsers drawing the WebGL canvas. */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-space to-transparent" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-paper to-transparent" />
-        </div>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-space via-space/80 to-transparent lg:via-space/45" />
-        <div className="relative mx-auto flex min-h-[min(48rem,86dvh)] max-w-6xl flex-col justify-center gap-7 px-4 py-20 sm:px-6">
-          <p className="animate-rise flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-sm font-medium text-ink-soft backdrop-blur">
-            <span aria-hidden="true" className="relative flex size-2">
-              <span className="absolute inset-0 animate-ping rounded-full bg-marigold/70 motion-reduce:hidden" />
-              <span className="relative size-2 rounded-full bg-marigold" />
-            </span>
-            AI trip planner on a living 3D globe
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
+        <div className="flex flex-col gap-7">
+          <p className="animate-rise w-fit rounded-full border border-rule bg-card px-3.5 py-1.5 text-sm font-medium text-ink-soft">
+            AI trip planner on a 3D globe
           </p>
-          <h1 className="animate-rise max-w-3xl text-5xl leading-[1.02] [animation-delay:80ms] sm:text-6xl lg:text-[5.5rem]">
-            Every trip, <span className="text-gleam pr-[0.12em] italic">told as a story</span> you can fly through.
+          <h1 className="animate-rise text-5xl leading-[1.04] [animation-delay:80ms] sm:text-6xl lg:text-7xl">
+            Every trip, <span className="text-gleam italic">told as a story</span> you can see.
           </h1>
           <p className="animate-rise max-w-xl text-lg text-ink-soft [animation-delay:160ms] sm:text-xl">
             Say where, when, with whom and on what budget. Safarnama drafts a day-by-day journey, checks every place on the map, adds photos,
-            weather and real road routes, and flies you through it on the globe.
+            weather and real road routes, and lays it all out on the globe.
           </p>
           <div className="animate-rise flex flex-wrap gap-3 [animation-delay:240ms]">
             <ButtonLink href="/plan" size="lg">
@@ -79,17 +68,20 @@ export default function Home() {
           {featured && (
             <Link
               href={`/s/${encodeURIComponent(featured)}`}
-              className="animate-rise w-fit font-semibold text-marigold underline decoration-marigold/40 underline-offset-4 [animation-delay:320ms] hover:decoration-marigold"
+              className="animate-rise w-fit font-semibold text-vermilion underline decoration-vermilion/40 underline-offset-4 [animation-delay:320ms] hover:decoration-vermilion"
             >
               See a finished plan →
             </Link>
           )}
         </div>
+        <div className="animate-rise relative aspect-square [animation-delay:200ms]">
+          <Globe spin interactive={false} altitude={10_500_000} className="h-full w-full" />
+        </div>
       </section>
 
       <section aria-labelledby="what" className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
         <div className="reveal flex flex-col gap-4">
-          <p className="text-xs font-semibold tracking-[0.2em] text-marigold uppercase">A visual guide, not a wall of text</p>
+          <p className="text-xs font-semibold tracking-[0.2em] text-vermilion uppercase">A visual guide, not a wall of text</p>
           <h2 id="what" className="text-4xl sm:text-5xl">
             See your days before you live them.
           </h2>
@@ -99,25 +91,24 @@ export default function Home() {
           </p>
         </div>
         <div className="reveal relative" aria-hidden="true">
-          <div className="absolute -inset-8 -z-10 rounded-full bg-marigold/10 blur-3xl" />
-          <div className="glass rounded-[var(--radius-card)] p-6 shadow-lift">
+                    <div className="glass rounded-[var(--radius-card)] p-6 shadow-lift">
             <div className="flex items-end gap-4">
-              <span className="font-display text-6xl leading-[0.8] text-marigold [text-shadow:0_0_30px_#ffb54788]">01</span>
+              <span className="font-display text-6xl leading-[0.8] text-vermilion ">01</span>
               <div>
                 <p className="font-display text-2xl">Forts, food and the lake</p>
                 <p className="text-sm text-ink-soft">Old City · 24–31 °C, clear</p>
               </div>
             </div>
             <ol className="relative mt-6 flex flex-col gap-3">
-              <span className="absolute top-3 bottom-3 left-[1.05rem] w-0.5 bg-gradient-to-b from-marigold to-transparent" />
+              <span className="absolute top-3 bottom-3 left-[1.05rem] w-0.5 bg-gradient-to-b from-vermilion to-transparent" />
               {PREVIEW.map((p) => (
                 <li key={p.n} className="flex items-center gap-3">
-                  <span className="relative z-10 grid size-9 shrink-0 place-items-center rounded-full border-2 border-marigold bg-paper text-sm font-bold shadow-[0_0_14px_#ffb54799]">
+                  <span className="relative z-10 grid size-9 shrink-0 place-items-center rounded-full border-2 border-vermilion bg-paper text-sm font-bold ">
                     {p.n}
                   </span>
-                  <span className="flex flex-1 items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-card/80 px-4 py-3">
+                  <span className="flex flex-1 items-center justify-between gap-3 rounded-2xl border border-ink/[0.08] bg-card px-4 py-3">
                     <span>
-                      <span className="block text-xs font-semibold tracking-wide text-marigold uppercase">{p.cat}</span>
+                      <span className="block text-xs font-semibold tracking-wide text-vermilion uppercase">{p.cat}</span>
                       <span className="font-display text-lg">{p.title}</span>
                     </span>
                     <span className="tabular text-sm text-ink-faint">{p.t}</span>
@@ -125,15 +116,15 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 flex gap-2 rounded-xl border border-marigold/20 bg-marigold/[0.07] px-3 py-2 text-sm">
-              <span className="font-semibold text-marigold">Insider tip:</span> go before 9 to beat the tour buses.
+            <p className="mt-4 flex gap-2 rounded-xl border border-marigold/25 bg-marigold-soft px-3 py-2 text-sm">
+              <span className="font-semibold text-vermilion">Insider tip:</span> go before 9 to beat the tour buses.
             </p>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="how" className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
-        <p className="text-xs font-semibold tracking-[0.2em] text-marigold uppercase">Under the hood</p>
+        <p className="text-xs font-semibold tracking-[0.2em] text-vermilion uppercase">Under the hood</p>
         <h2 id="how" className="max-w-2xl text-4xl sm:text-5xl">
           How a plan is made
         </h2>
@@ -144,7 +135,7 @@ export default function Home() {
           {STEPS.map((s, i) => (
             <li
               key={s.title}
-              className="reveal group relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border border-white/[0.08] bg-card/60 p-6 transition-colors hover:border-marigold/40"
+              className="reveal group relative flex flex-col gap-3 overflow-hidden rounded-[var(--radius-card)] border border-ink/[0.08] bg-card p-6 transition-colors hover:border-vermilion/40"
             >
               <span aria-hidden="true" className="font-display text-5xl text-gleam">
                 {String(i + 1).padStart(2, "0")}
@@ -156,15 +147,15 @@ export default function Home() {
         </ol>
       </section>
 
-      <section aria-labelledby="after" className="border-y border-white/[0.06] bg-paper-deep/50">
+      <section aria-labelledby="after" className="border-y border-ink/[0.06] bg-paper-deep/50">
         <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
-          <p className="text-xs font-semibold tracking-[0.2em] text-marigold uppercase">On the road</p>
+          <p className="text-xs font-semibold tracking-[0.2em] text-vermilion uppercase">On the road</p>
           <h2 id="after" className="text-4xl sm:text-5xl">
             After the plan
           </h2>
           <dl className="mt-10 grid gap-5 sm:grid-cols-2">
             {AFTER.map((a) => (
-              <div key={a.title} className="reveal flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-white/[0.06] bg-white/[0.02] p-6">
+              <div key={a.title} className="reveal flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-ink/[0.06] bg-ink/[0.02] p-6">
                 <dt className="font-display text-2xl">{a.title}</dt>
                 <dd className="text-ink-soft">{a.body}</dd>
               </div>
@@ -180,10 +171,10 @@ export default function Home() {
           </h2>
           <p className="mt-3 text-lg text-ink-soft">Free, open sources. Every plan lists the ones it used.</p>
         </div>
-        <ul className="flex flex-col divide-y divide-white/[0.08] border-y border-white/[0.08]">
+        <ul className="flex flex-col divide-y divide-ink/[0.08] border-y border-ink/[0.08]">
           {SOURCES.map(([name, href, what]) => (
             <li key={name} className="flex flex-col gap-1 py-4 sm:flex-row sm:gap-6">
-              <a href={href} className="w-44 shrink-0 font-semibold underline decoration-white/20 underline-offset-4 hover:decoration-marigold">
+              <a href={href} className="w-44 shrink-0 font-semibold underline decoration-ink/20 underline-offset-4 hover:decoration-marigold">
                 {name}
               </a>
               <span className="text-ink-soft">{what}</span>
@@ -192,8 +183,7 @@ export default function Home() {
         </ul>
       </section>
 
-      <section className="relative isolate overflow-hidden border-t border-white/[0.06]">
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_30%_120%,#ff7a5940,transparent_60%),radial-gradient(ellipse_at_80%_-20%,#ffb54733,transparent_55%)]" />
+      <section className="border-t border-rule bg-paper-deep">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-20 sm:px-6 md:flex-row md:items-center md:justify-between">
           <div>
             <h2 className="text-4xl sm:text-5xl">Where to next?</h2>
