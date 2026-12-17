@@ -3,6 +3,7 @@
 Every variable is documented in backend/.env.example.
 """
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -12,7 +13,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # Empty variables (a blank field on a host dashboard) keep the default instead of wiping it.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
 
     app_env: Literal["development", "production", "test"] = "development"
     database_url: str = "sqlite:///./data/puja.db"
@@ -36,6 +38,9 @@ class Settings(BaseSettings):
     llm_concurrency: int = Field(default=3, ge=1, le=8)
     llm_max_tokens: int = 8192
     llm_temperature: float = 0.4
+    # Free backups tried in order when the primary refuses (quota, bad key, outage). JSON list of
+    # OpenAI-compatible endpoints: [{"base_url": "...", "model": "...", "api_key": "..."}]
+    llm_fallbacks: str = ""
 
     # Free data sources (override to self-hosted instances if you outgrow the public ones)
     photon_url: str = "https://photon.komoot.io"
@@ -57,6 +62,16 @@ class Settings(BaseSettings):
     place_lookups_per_day: int = 100
     max_photo_bytes: int = 8 * 1024 * 1024
     verify_radius_km: float = 60
+
+    @field_validator("llm_fallbacks")
+    @classmethod
+    def _fallbacks_are_json(cls, v: str) -> str:
+        if v.strip():
+            items = json.loads(v)
+            if not isinstance(items, list) or not all(
+                    isinstance(i, dict) and {"base_url", "model", "api_key"} <= i.keys() for i in items):
+                raise ValueError('LLM_FALLBACKS must be a JSON list of {"base_url", "model", "api_key"}')
+        return v
 
     @field_validator("database_url")
     @classmethod

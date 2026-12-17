@@ -148,3 +148,21 @@ async def test_place_photo_only_from_an_article_near_the_place():
         got = await picture(http, Settings(_env_file=None), "Hawa Mahal", LatLng(lat=26.92, lng=75.82))
         assert got and got.title == "Hawa_Mahal"
         assert await picture(http, Settings(_env_file=None), "Hawa Mahal", LatLng(lat=19.07, lng=72.87)) is None
+
+
+@respx.mock
+@pytest.mark.parametrize("status", [429, 401, 503])
+async def test_llm_falls_back_on_quota(status):
+    """A refused primary (quota, bad key, outage) hands the call to the next free provider."""
+    primary = respx.post("https://gemini/v1/chat/completions").respond(status, json={})
+    good = {"choices": [{"message": {"content": json.dumps({"items": [ITEM, ITEM]})}}]}
+    backup = respx.post("https://groq/v1/chat/completions").respond(json=good)
+    fallbacks = json.dumps([{"base_url": "https://groq/v1", "model": "llama", "api_key": "g"}])
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="https://gemini/v1",
+                           llm_fallbacks=fallbacks, **S), http)
+        out = await llm.json("sys", "user", DayDraft, "day_plan")
+    assert len(out.items) == 2
+    assert primary.call_count == 1  # no slow retries while a backup is available
+    sent = json.loads(backup.calls[0].request.content)
+    assert sent["model"] == "llama" and backup.calls[0].request.headers["authorization"] == "Bearer g"
