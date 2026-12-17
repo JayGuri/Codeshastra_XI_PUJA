@@ -108,7 +108,7 @@ def publish(body: ListingIn, user: User = Depends(current_user), db: Session = D
     listing = Listing(
         trip_id=trip.id, organizer_id=user.id, title=body.title, description=body.description,
         capacity=body.capacity, price_per_person=body.price_per_person, currency=itin.currency,
-        destination=itin.destination.name, country=itin.destination.country,
+        destination=itin.destination.name[:120], country=(itin.destination.country or "")[:80] or None,
         start_date=itin.start_date, end_date=itin.end_date, group_type=req["group_type"],
         budget_tier=req["budget_tier"], itinerary_snapshot=itin.model_dump(mode="json"),
     )
@@ -148,8 +148,9 @@ def join(listing_id: str, user: User = Depends(current_user), db: Session = Depe
     status = _status(listing)
     if status != "open":
         raise ApiError(409, status, "This trip is full" if status == "full" else "This trip has departed")
-    # Seat check and insert in one statement so two people can't take the last seat.
-    # ponytail: atomic on SQLite (single writer); on Postgres use SERIALIZABLE or SELECT … FOR UPDATE.
+    # Lock the listing row (Postgres; SQLite has a single writer anyway), then check the seat count and
+    # insert in one statement, so two people can't take the last seat.
+    db.execute(select(Listing.id).where(Listing.id == listing.id).with_for_update())
     taken = select(func.count()).select_from(ListingMember).where(ListingMember.listing_id == listing.id)
     result = db.execute(
         ListingMember.__table__.insert().from_select(

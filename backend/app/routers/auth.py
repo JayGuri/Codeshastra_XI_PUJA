@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..errors import ApiError
-from ..models import JournalEntry, Photo, Trip, User
+from ..models import User
 from ..schemas import LoginIn, RegisterIn, UserOut
 from ..security import (
     LoginThrottle,
@@ -15,7 +15,6 @@ from ..security import (
     start_session,
     verify_password,
 )
-from ..services.photos import delete_files
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -85,15 +84,8 @@ def me(user: User = Depends(current_user)):
 def delete_account(
     request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> Response:
-    filenames = db.scalars(
-        select(Photo.filename)
-        .join(JournalEntry, Photo.entry_id == JournalEntry.id)
-        .join(Trip, JournalEntry.trip_id == Trip.id)
-        .where(Trip.owner_id == user.id)
-    ).all()
-    db.delete(user)  # cascades to sessions, trips, listings, memberships, journal, usage
+    db.delete(user)  # cascades to sessions, trips, listings, memberships, journal, photos, usage
     db.commit()
-    delete_files(request.app.state.settings.upload_dir, filenames)
     response = Response(status_code=204)
     end_session(db, request, response)
     return response

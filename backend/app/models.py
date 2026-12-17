@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     TypeDecorator,
@@ -190,7 +191,7 @@ class Photo(Base):
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
     entry_id: Mapped[str] = mapped_column(_fk("journal_entries.id"), index=True)
-    filename: Mapped[str] = mapped_column(String(64), unique=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)  # WebP, metadata stripped
     width: Mapped[int] = mapped_column(Integer)
     height: Mapped[int] = mapped_column(Integer)
     bytes: Mapped[int] = mapped_column(Integer)

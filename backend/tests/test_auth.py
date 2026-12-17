@@ -79,3 +79,19 @@ def test_place_lookup_needs_sign_in_and_reports_misses(client):
     client.app.state.settings.place_lookups_per_day = 2
     r = client.get("/api/places", params={"q": "Jaipur"})
     assert r.status_code == 429 and "place lookups" in r.json()["error"]["message"]
+
+
+def test_proxy_secret_keeps_direct_callers_out(app, client, settings):
+    settings.proxy_secret = "from-the-web-app"
+    assert client.get("/api/health").status_code == 200  # platform health checks need no secret
+    blocked = client.get("/api/meta")
+    assert blocked.status_code == 403 and blocked.json()["error"]["code"] == "forbidden"
+    assert client.get("/api/meta", headers={"X-Proxy-Secret": "wrong"}).status_code == 403
+    assert client.get("/api/meta", headers={"X-Proxy-Secret": "from-the-web-app"}).status_code == 200
+
+
+def test_hosted_postgres_urls_use_psycopg():
+    from app.config import Settings
+
+    url = Settings(database_url="postgres://u:p%40ss@db.example/app?sslmode=require", _env_file=None).database_url
+    assert url == "postgresql+psycopg://u:p%40ss@db.example/app?sslmode=require"

@@ -1,8 +1,17 @@
 from io import BytesIO
 
 from PIL import Image
+from sqlalchemy import create_engine, func, select, text
 
+from app.config import get_settings
+from app.main import run_migrations
+from app.models import Photo
 from tests.conftest import other_client, register
+
+
+def _photo_count(app):
+    with app.state.sessionmaker() as db:
+        return db.scalar(select(func.count()).select_from(Photo))
 
 
 def _publish(client, trip_id, capacity=2):
@@ -55,8 +64,7 @@ def test_journal_entries_and_photos(app, client, ready_trip, settings):
     assert (photo["width"], photo["height"]) == (40, 30)
     img = client.get(photo["url"])
     assert img.status_code == 200 and img.headers["content-type"] == "image/webp"
-    files = list(settings.upload_dir.iterdir())
-    assert len(files) == 1
+    assert _photo_count(app) == 1
 
     bad = client.post(f"/api/journal/{entry['id']}/photos", files={"file": ("x.png", b"<svg/>", "image/png")})
     assert bad.status_code == 415
@@ -72,4 +80,27 @@ def test_journal_entries_and_photos(app, client, ready_trip, settings):
 
     assert client.patch(f"/api/journal/{entry['id']}", json={"note": "Golden light"}).json()["note"] == "Golden light"
     assert client.delete(f"/api/trips/{tid}").status_code == 204
-    assert list(settings.upload_dir.iterdir()) == []  # files removed with the trip
+    assert _photo_count(app) == 0  # photos removed with the trip
+
+
+def test_upgrade_moves_photos_from_disk_into_the_database(tmp_path, monkeypatch):
+    url = f"sqlite:///{tmp_path / 'old.db'}"
+    run_migrations(url, "5f0055212c44")  # the schema that kept photos on disk
+    (tmp_path / "uploads").mkdir()
+    (tmp_path / "uploads" / "kept.webp").write_bytes(b"webp bytes")
+    engine = create_engine(url)
+    with engine.begin() as conn:
+        for photo_id, name in (("p1", "kept.webp"), ("p2", "missing.webp")):
+            conn.execute(text("INSERT INTO photos (id, entry_id, filename, width, height, bytes, created_at) "
+                              "VALUES (:id, 'e1', :name, 1, 1, 10, '2026-01-01 00:00:00')"),
+                         {"id": photo_id, "name": name})
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        run_migrations(url)
+    finally:
+        get_settings.cache_clear()
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT id, data FROM photos")).all() == [("p1", b"webp bytes")]
+    engine.dispose()
+    assert (tmp_path / "uploads" / "kept.webp").exists()  # the file on disk is left alone

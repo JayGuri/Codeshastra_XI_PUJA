@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./data/puja.db"
     data_dir: Path = Path("./data")
     allowed_origins: str = "http://localhost:3000"
+    # When set, every /api request except /api/health must carry this value in X-Proxy-Secret.
+    # The Next.js proxy adds it, so the API only answers traffic that came through the web app.
+    proxy_secret: str = ""
     session_days: int = 30
     cookie_secure: bool | None = None  # default: True in production
     log_json: bool | None = None  # default: True in production
@@ -53,6 +56,15 @@ class Settings(BaseSettings):
     max_photo_bytes: int = 8 * 1024 * 1024
     verify_radius_km: float = 60
 
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, url: str) -> str:
+        # Hosted Postgres (Neon, Supabase, Render) hands out postgres:// URLs; use the psycopg 3 driver.
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
@@ -68,10 +80,6 @@ class Settings(BaseSettings):
     @property
     def json_logs(self) -> bool:
         return self.is_production if self.log_json is None else self.log_json
-
-    @property
-    def upload_dir(self) -> Path:
-        return self.data_dir / "uploads"
 
     @property
     def llm_configured(self) -> bool:

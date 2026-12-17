@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..errors import ApiError, not_found
-from ..models import JournalEntry, Photo, Trip, TripMessage, TripVersion, User, utcnow
+from ..models import Trip, TripMessage, TripVersion, User, utcnow
 from ..schemas import (
     Itinerary,
     MessageIn,
@@ -23,7 +23,6 @@ from ..schemas import (
 )
 from ..security import current_user, reserve_quota
 from ..services.llm import LLMError
-from ..services.photos import delete_files
 from ..services.planner import PlanningError
 
 router = APIRouter(prefix="/api", tags=["trips"])
@@ -114,7 +113,7 @@ def create_trip(body: TripRequest, request: Request, user: User = Depends(curren
     require_llm(request)
     validate_request(body, request)
     reserve_quota(db, user, "generation", request.app.state.settings.generations_per_day)
-    trip = Trip(owner_id=user.id, title=f"{body.destination} trip", status="generating",
+    trip = Trip(owner_id=user.id, title=f"{body.destination} trip"[:120], status="generating",
                 request=body.model_dump(mode="json"), progress=Progress().model_dump())
     db.add(trip)
     db.commit()
@@ -152,12 +151,8 @@ def patch_trip(trip_id: str, body: TripPatch, user: User = Depends(current_user)
 @router.delete("/trips/{trip_id}", status_code=204)
 def delete_trip(trip_id: str, request: Request, user: User = Depends(current_user),
                 db: Session = Depends(get_db)) -> Response:
-    trip = owned_trip(db, trip_id, user)
-    files = db.scalars(select(Photo.filename).join(JournalEntry, Photo.entry_id == JournalEntry.id)
-                       .where(JournalEntry.trip_id == trip.id)).all()
-    db.delete(trip)
+    db.delete(owned_trip(db, trip_id, user))  # journal entries and photos go with it
     db.commit()
-    delete_files(request.app.state.settings.upload_dir, files)
     return Response(status_code=204)
 
 

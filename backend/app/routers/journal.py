@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
-from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -86,13 +85,9 @@ async def edit_entry(entry_id: str, body: EntryPatch, request: Request, user: Us
 
 
 @router.delete("/journal/{entry_id}", status_code=204)
-def delete_entry(entry_id: str, request: Request, user: User = Depends(current_user),
-                 db: Session = Depends(get_db)) -> Response:
-    entry = owned_entry(db, entry_id, user)
-    files = [p.filename for p in entry.photos]
-    db.delete(entry)
+def delete_entry(entry_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Response:
+    db.delete(owned_entry(db, entry_id, user))  # photos go with it (ON DELETE CASCADE)
     db.commit()
-    photo_svc.delete_files(request.app.state.settings.upload_dir, files)
     return Response(status_code=204)
 
 
@@ -105,28 +100,20 @@ async def upload_photo(entry_id: str, request: Request, file: UploadFile = File(
         raise ApiError(409, "too_many_photos", f"An entry can hold up to {MAX_PHOTOS_PER_ENTRY} photos")
     data = await photo_svc.read_capped(file, s.max_photo_bytes)
     webp, width, height = photo_svc.process(data)
-    name = photo_svc.save(s.upload_dir, webp)
-    photo = Photo(entry_id=entry.id, filename=name, width=width, height=height, bytes=len(webp))
+    photo = Photo(entry_id=entry.id, data=webp, width=width, height=height, bytes=len(webp))
     db.add(photo)
     db.commit()
     return PhotoOut(id=photo.id, url=f"/api/photos/{photo.id}", width=width, height=height)
 
 
 @router.get("/photos/{photo_id}")
-def get_photo(photo_id: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def get_photo(photo_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Response:
     photo = owned_photo(db, photo_id, user)
-    path = request.app.state.settings.upload_dir / photo.filename
-    if not path.exists():
-        raise not_found("Photo")
-    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
+    return Response(photo.data, media_type="image/webp", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.delete("/photos/{photo_id}", status_code=204)
-def delete_photo(photo_id: str, request: Request, user: User = Depends(current_user),
-                 db: Session = Depends(get_db)) -> Response:
-    photo = owned_photo(db, photo_id, user)
-    name = photo.filename
-    db.delete(photo)
+def delete_photo(photo_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> Response:
+    db.delete(owned_photo(db, photo_id, user))
     db.commit()
-    photo_svc.delete_files(request.app.state.settings.upload_dir, [name])
     return Response(status_code=204)

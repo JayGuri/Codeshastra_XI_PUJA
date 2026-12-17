@@ -1,9 +1,7 @@
 """Photo uploads: size-capped read, decode with Pillow, re-encode to WebP without metadata."""
 
-import secrets
 import warnings
 from io import BytesIO
-from pathlib import Path
 
 from fastapi import UploadFile
 from PIL import Image, ImageOps
@@ -47,14 +45,3 @@ def process(data: bytes) -> tuple[bytes, int, int]:
     except Exception as exc:
         raise ApiError(415, "unsupported_media_type", "That file is not a valid image") from exc
 
-
-def save(upload_dir: Path, data: bytes) -> str:
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    name = f"{secrets.token_hex(16)}.webp"
-    (upload_dir / name).write_bytes(data)
-    return name
-
-
-def delete_files(upload_dir: Path, filenames) -> None:
-    for name in filenames:
-        (upload_dir / Path(name).name).unlink(missing_ok=True)

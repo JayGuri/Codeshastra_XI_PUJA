@@ -1,8 +1,10 @@
+import os
 import time
 from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 from app.config import Settings
 from app.main import create_app
@@ -79,7 +81,15 @@ class FakeGeo:
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(app_env="test", database_url=f"sqlite:///{tmp_path / 't.db'}", data_dir=tmp_path,
+    # TEST_DATABASE_URL=postgresql://… runs the suite against Postgres; each test starts from an empty schema.
+    url = os.environ.get("TEST_DATABASE_URL")
+    if url:
+        url = Settings(database_url=url, _env_file=None).database_url
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
+        engine.dispose()
+    return Settings(app_env="test", database_url=url or f"sqlite:///{tmp_path / 't.db'}", data_dir=tmp_path,
                     allowed_origins=ORIGIN, llm_provider="openai", llm_model="fake",
                     llm_base_url="http://llm.test/v1", llm_concurrency=1, _env_file=None)
 

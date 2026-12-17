@@ -1,4 +1,3 @@
-import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -10,8 +9,10 @@ from app.db import Base
 config = context.config
 if config.config_file_name and config.attributes.get("configure_logger", True):
     fileConfig(config.config_file_name)
-if os.environ.get("DATABASE_URL") and config.attributes.get("configure_logger", True):
-    config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])
+if config.attributes.get("configure_logger", True):  # run from the alembic CLI: use the app's settings
+    from app.config import get_settings
+
+    config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 connectable = engine_from_config(config.get_section(config.config_ini_section, {}), prefix="sqlalchemy.",
                                  poolclass=pool.NullPool)
