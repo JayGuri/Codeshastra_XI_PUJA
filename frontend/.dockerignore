@@ -1,0 +1,8 @@
+node_modules
+.next
+public/cesium
+playwright-report
+test-results
+screenshots
+*.tsbuildinfo
+.env*

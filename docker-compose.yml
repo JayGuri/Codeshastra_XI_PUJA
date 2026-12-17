@@ -19,7 +19,11 @@ services:
     # Not published: only the frontend talks to it.
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_CESIUM_ION_TOKEN: ${CESIUM_ION_TOKEN:-}
+        NEXT_PUBLIC_FEATURED_SHARE_ID: ${FEATURED_SHARE_ID:-}
     environment:
       BACKEND_URL: http://backend:8000
     ports:
