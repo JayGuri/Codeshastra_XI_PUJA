@@ -389,6 +389,17 @@ def _clip(n: int):
     return BeforeValidator(lambda v: v[:n] if isinstance(v, str | list) else v)
 
 
+def _unique_clip(n: int):
+    """Drop repeated strings (models repeat list items), ignoring case, then keep the first n."""
+    def run(v: object) -> object:
+        if not isinstance(v, list):
+            return v
+        seen: set[str] = set()
+        out = [x for x in v if not isinstance(x, str) or not (x.strip().lower() in seen or seen.add(x.strip().lower()))]
+        return out[:n]
+    return BeforeValidator(run)
+
+
 def _money(v: object) -> object:
     if isinstance(v, str):
         digits = re.sub(r"[^\d.]", "", v.replace(",", ""))
@@ -450,8 +461,8 @@ class OutlineDraft(Draft):
     )
     days: list[DayOutlineDraft]
     lodging: Annotated[list[LodgingDraft], _clip(3)] = Field(min_length=1)
-    tips: Annotated[list[Text(240)], _clip(8)] = Field(default_factory=list)
-    packing: Annotated[list[Text(80)], _clip(12)] = Field(default_factory=list)
+    tips: Annotated[list[Text(240)], _unique_clip(8)] = Field(default_factory=list)
+    packing: Annotated[list[Text(80)], _unique_clip(12)] = Field(default_factory=list)
 
 
 class ItemDraft(Draft):

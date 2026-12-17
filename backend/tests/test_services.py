@@ -6,7 +6,8 @@ import pytest
 import respx
 
 from app.config import Settings
-from app.schemas import DayDraft
+from app.schemas import DayDraft, LatLng
+from app.services.geo import Geocoder
 from app.services.guide import trim
 from app.services.llm import LLM, LLMError, inline_refs
 from app.services.weather import daily_weather
@@ -96,3 +97,38 @@ def test_migrations_round_trip(tmp_path):
     command.upgrade(cfg, "head")
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
+
+
+@respx.mock
+async def test_place_check_falls_back_to_bounded_nominatim_when_photon_fails(tmp_path):
+    from app.db import make_engine, make_sessionmaker
+    from app.main import run_migrations
+
+    url = f"sqlite:///{tmp_path / 'g.db'}"
+    run_migrations(url)
+    photon = respx.get("https://photon.komoot.io/api/").mock(return_value=httpx.Response(429))
+    nominatim = respx.get("https://nominatim.openstreetmap.org/search").mock(
+        return_value=httpx.Response(200, json=[{"lat": "26.92", "lon": "75.82"}]))
+    jaipur = LatLng(lat=26.91, lng=75.79)
+    async with httpx.AsyncClient() as http:
+        geo = Geocoder(http, Settings(), make_sessionmaker(make_engine(url)))
+        assert await geo.near("Hawa Mahal", jaipur) == LatLng(lat=26.92, lng=75.82)
+        assert await geo.near("City Palace", jaipur) is not None
+    assert photon.call_count == 1  # backed off after the first failure
+    params = nominatim.calls[0].request.url.params
+    assert params["bounded"] == "1" and len(params["viewbox"].split(",")) == 4
+
+
+
+def test_drafted_lists_lose_repeats():
+    from typing import Annotated
+
+    from pydantic import BaseModel
+
+    from app.schemas import _unique_clip
+
+    class M(BaseModel):
+        packing: Annotated[list[str], _unique_clip(3)]
+
+    m = M(packing=["Sunscreen", "light jacket", "sunscreen ", "Light Jacket", "Hat", "Scarf"])
+    assert m.packing == ["Sunscreen", "light jacket", "Hat"]
