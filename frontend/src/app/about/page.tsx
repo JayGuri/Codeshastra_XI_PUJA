@@ -100,7 +100,7 @@ export default function About() {
       </section>
 
       <div className="flex flex-wrap gap-3 border-t border-rule pt-8">
-        <ButtonLink href="/plan" variant="accent">
+        <ButtonLink href="/plan">
           Plan a trip
         </ButtonLink>
         <ButtonLink href="/community" variant="secondary">

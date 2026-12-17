@@ -112,7 +112,7 @@ export function TripMap({
                 onClick={() => onDayChange(v)}
                 className={cx(
                   "flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-all duration-200",
-                  on ? "border-ink/30 bg-ink/12 text-ink shadow-lift" : "border-ink/10 bg-ink/[0.03] text-ink-soft hover:border-ink/20 hover:text-ink",
+                  on ? "border-ink bg-ink text-paper shadow-lift" : "border-rule bg-card text-ink-soft hover:border-ink/30 hover:text-ink",
                 )}
               >
                 <span

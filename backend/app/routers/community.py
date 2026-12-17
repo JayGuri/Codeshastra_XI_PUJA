@@ -45,6 +45,7 @@ def listing_out(listing: Listing, user: User | None) -> ListingOut:
         currency=listing.currency, status=_status(listing),
         joined=bool(user and user.id in member_ids),
         is_organizer=bool(user and user.id == listing.organizer_id), created_at=listing.created_at,
+        cover=(listing.itinerary_snapshot or {}).get("cover"),
     )
 
 

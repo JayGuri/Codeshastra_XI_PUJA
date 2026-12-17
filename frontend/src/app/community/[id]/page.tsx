@@ -159,7 +159,7 @@ function Seats({ l }: { l: ListingDetail }) {
               </Button>
             </>
           ) : (
-            <Button variant="accent" loading={join.isPending} disabled={l.status !== "open" || left <= 0} onClick={() => join.mutate()}>
+            <Button loading={join.isPending} disabled={l.status !== "open" || left <= 0} onClick={() => join.mutate()}>
               {l.status === "open" && left > 0 ? "Join this trip" : "No seats available"}
             </Button>
           )}

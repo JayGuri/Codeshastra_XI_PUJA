@@ -155,7 +155,7 @@ export default function Home() {
           </h2>
           <dl className="mt-10 grid gap-5 sm:grid-cols-2">
             {AFTER.map((a) => (
-              <div key={a.title} className="reveal flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-ink/[0.06] bg-ink/[0.02] p-6">
+              <div key={a.title} className="reveal flex flex-col gap-1.5 rounded-[var(--radius-card)] border border-rule bg-card p-6">
                 <dt className="font-display text-2xl">{a.title}</dt>
                 <dd className="text-ink-soft">{a.body}</dd>
               </div>

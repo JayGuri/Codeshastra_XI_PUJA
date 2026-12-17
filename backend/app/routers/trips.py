@@ -46,17 +46,20 @@ def current_itinerary(db: Session, trip: Trip) -> Itinerary | None:
     return Itinerary.model_validate(v.itinerary) if v else None
 
 
-def summary(trip: Trip) -> TripSummary:
+def summary(trip: Trip, cover: dict | None = None) -> TripSummary:
     r = trip.request
     return TripSummary(id=trip.id, title=trip.title, status=trip.status, origin=r["origin"],
                        destination=r["destination"], start_date=r["start_date"], end_date=r["end_date"],
-                       travelers=r["travelers"], created_at=trip.created_at, updated_at=trip.updated_at)
+                       travelers=r["travelers"], created_at=trip.created_at, updated_at=trip.updated_at,
+                       cover=cover)
 
 
 def trip_out(db: Session, trip: Trip) -> TripOut:
-    return TripOut(**summary(trip).model_dump(), request=TripRequest.model_validate(trip.request),
+    it = current_itinerary(db, trip)
+    cover = it.cover.model_dump() if it and it.cover else None
+    return TripOut(**summary(trip, cover).model_dump(), request=TripRequest.model_validate(trip.request),
                    progress=Progress.model_validate(trip.progress or {}), error=trip.error,
-                   itinerary=current_itinerary(db, trip), version=trip.current_version,
+                   itinerary=it, version=trip.current_version,
                    share_id=trip.share_id, listing_id=trip.listing.id if trip.listing else None)
 
 
@@ -123,8 +126,15 @@ def create_trip(body: TripRequest, request: Request, user: User = Depends(curren
 
 @router.get("/trips", response_model=list[TripSummary])
 def list_trips(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    trips = db.scalars(select(Trip).where(Trip.owner_id == user.id).order_by(Trip.created_at.desc()))
-    return [summary(t) for t in trips]
+    trips = db.scalars(select(Trip).where(Trip.owner_id == user.id).order_by(Trip.created_at.desc())).all()
+    # Cover photos for the cards. ponytail: one query per trip; batch it if a user ever has hundreds.
+    covers = {}
+    for t in trips:
+        if t.current_version:
+            it = db.scalar(select(TripVersion.itinerary).where(
+                TripVersion.trip_id == t.id, TripVersion.number == t.current_version))
+            covers[t.id] = (it or {}).get("cover")
+    return [summary(t, covers.get(t.id)) for t in trips]
 
 
 @router.get("/trips/{trip_id}", response_model=TripOut)

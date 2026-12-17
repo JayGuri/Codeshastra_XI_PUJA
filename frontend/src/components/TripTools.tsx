@@ -381,7 +381,7 @@ export function PublishDialog({ trip, open, onClose }: { trip: TripOut; open: bo
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" variant="accent" loading={publish.isPending}>
+          <Button type="submit" loading={publish.isPending}>
             Publish
           </Button>
         </div>

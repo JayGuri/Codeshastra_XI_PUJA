@@ -3,7 +3,15 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { RequireAuth } from "@/components/RequireAuth";
-import { Badge, ButtonLink, EmptyState, ErrorState, PageHeader, Skeleton } from "@/components/ui";
+import {
+  Badge,
+  ButtonLink,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  PhotoBand,
+  Skeleton,
+} from "@/components/ui";
 import { api, type TripSummary } from "@/lib/api";
 import { ago, dateRange, plural, tripDays } from "@/lib/format";
 
@@ -26,14 +34,15 @@ function Trips() {
   const trips = useQuery({
     queryKey: ["trips"],
     queryFn: () => api<TripSummary[]>("/trips"),
-    refetchInterval: (q) => (q.state.data?.some((t) => t.status === "generating") ? 4000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.some((t) => t.status === "generating") ? 4000 : false,
   });
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         title="My trips"
         actions={
-          <ButtonLink href="/plan" variant="accent">
+          <ButtonLink href="/plan">
             Plan a trip
           </ButtonLink>
         }
@@ -46,10 +55,20 @@ function Trips() {
           ))}
         </div>
       )}
-      {trips.isError && <ErrorState error={trips.error} onRetry={() => trips.refetch()} title="Your trips didn't load" />}
+      {trips.isError && (
+        <ErrorState
+          error={trips.error}
+          onRetry={() => trips.refetch()}
+          title="Your trips didn't load"
+        />
+      )}
       {trips.data?.length === 0 && (
-        <EmptyState title="No trips yet" action={<ButtonLink href="/plan">Plan your first trip</ButtonLink>}>
-          Tell us where you&apos;re going and we&apos;ll draft a day-by-day plan you can refine, share and take with you.
+        <EmptyState
+          title="No trips yet"
+          action={<ButtonLink href="/plan">Plan your first trip</ButtonLink>}
+        >
+          Tell us where you&apos;re going and we&apos;ll draft a day-by-day plan
+          you can refine, share and take with you.
         </EmptyState>
       )}
       {!!trips.data?.length && (
@@ -58,21 +77,38 @@ function Trips() {
             <li key={t.id}>
               <Link
                 href={`/trips/${t.id}`}
-                className="group flex h-full flex-col gap-3 rounded-[var(--radius-card)] border border-rule bg-card p-5 transition-colors duration-150 hover:border-ink"
+                className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-rule bg-card shadow-lift transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/30"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-xl group-hover:underline group-hover:underline-offset-4">{t.title}</h2>
-                  <Badge tone={STATUS[t.status].tone}>{STATUS[t.status].label}</Badge>
+                <div className="relative">
+                  <PhotoBand
+                    src={t.cover?.url}
+                    place={t.destination}
+                    className="h-40"
+                  />
+                  <Badge
+                    tone={STATUS[t.status].tone}
+                    className="absolute top-3 right-3 shadow-lift"
+                  >
+                    {STATUS[t.status].label}
+                  </Badge>
                 </div>
-                <p className="text-ink-soft">
-                  {t.origin} to {t.destination}
-                </p>
-                <p className="mt-auto flex flex-wrap justify-between gap-2 border-t border-dashed border-rule pt-3 text-sm text-ink-soft">
-                  <span>
-                    {dateRange(t.start_date, t.end_date)} ({plural(tripDays(t.start_date, t.end_date), "day")})
-                  </span>
-                  <span className="text-ink-faint">Updated {ago(t.updated_at)}</span>
-                </p>
+                <div className="flex flex-1 flex-col gap-2 p-5">
+                  <h2 className="text-xl leading-snug group-hover:text-vermilion">
+                    {t.title}
+                  </h2>
+                  <p className="text-ink-soft">
+                    {t.origin} → {t.destination}
+                  </p>
+                  <p className="mt-auto flex flex-wrap justify-between gap-2 border-t border-dashed border-rule pt-3 text-sm text-ink-soft">
+                    <span>
+                      {dateRange(t.start_date, t.end_date)} (
+                      {plural(tripDays(t.start_date, t.end_date), "day")})
+                    </span>
+                    <span className="text-ink-faint">
+                      Updated {ago(t.updated_at)}
+                    </span>
+                  </p>
+                </div>
               </Link>
             </li>
           ))}

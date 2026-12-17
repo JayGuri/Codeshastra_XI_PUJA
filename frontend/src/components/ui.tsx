@@ -4,20 +4,33 @@
 import Link from "next/link";
 import { useId, type ComponentProps, type ReactNode } from "react";
 
-export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+export const cx = (...c: (string | false | null | undefined)[]) =>
+  c.filter(Boolean).join(" ");
 
 const variants = {
   primary:
     "border border-vermilion bg-vermilion text-white shadow-glow hover:bg-vermilion-deep hover:-translate-y-px active:translate-y-0",
-  accent: "border border-sky bg-sky text-white hover:brightness-110 hover:-translate-y-px active:translate-y-0",
+  accent:
+    "border border-sky bg-sky text-white hover:brightness-110 hover:-translate-y-px active:translate-y-0",
   secondary: "border border-rule bg-card text-ink hover:border-ink/30",
-  ghost: "border border-transparent bg-transparent text-ink hover:bg-ink/[0.06]",
+  ghost:
+    "border border-transparent bg-transparent text-ink hover:bg-ink/[0.06]",
   danger: "border border-crimson bg-crimson text-white hover:brightness-110",
 } as const;
-const sizes = { sm: "h-9 px-3 text-sm gap-1.5", md: "h-11 px-5 text-[0.95rem] gap-2", lg: "h-13 px-7 text-base gap-2" } as const;
+const sizes = {
+  sm: "h-9 px-3 text-sm gap-1.5",
+  md: "h-11 px-5 text-[0.95rem] gap-2",
+  lg: "h-13 px-7 text-base gap-2",
+} as const;
 
-type ButtonStyle = { variant?: keyof typeof variants; size?: keyof typeof sizes };
-const buttonClass = ({ variant = "primary", size = "md" }: ButtonStyle, extra?: string) =>
+type ButtonStyle = {
+  variant?: keyof typeof variants;
+  size?: keyof typeof sizes;
+};
+const buttonClass = (
+  { variant = "primary", size = "md" }: ButtonStyle,
+  extra?: string,
+) =>
   cx(
     "inline-flex items-center justify-center rounded-[var(--radius-control)] font-semibold whitespace-nowrap",
     "cursor-pointer transition-[transform,filter,background-color,border-color] duration-200 ease-[var(--ease-out-expo)]",
@@ -51,22 +64,52 @@ export function Button({
   );
 }
 
-export function ButtonLink({ variant, size, className, ...rest }: ComponentProps<typeof Link> & ButtonStyle) {
-  return <Link className={buttonClass({ variant, size }, className)} {...rest} />;
+export function ButtonLink({
+  variant,
+  size,
+  className,
+  ...rest
+}: ComponentProps<typeof Link> & ButtonStyle) {
+  return (
+    <Link className={buttonClass({ variant, size }, className)} {...rest} />
+  );
 }
 
 export function Spinner({ className }: { className?: string }) {
   return (
-    <svg className={cx("size-4 animate-spin", className)} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <svg
+      className={cx("size-4 animate-spin", className)}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.25"
+        strokeWidth="3"
+      />
+      <path
+        d="M21 12a9 9 0 0 0-9-9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
 // ── Form fields: label above, hint or error below, wired with aria-describedby ────────────────
 
-type FieldProps = { label: ReactNode; error?: string; hint?: ReactNode; optional?: boolean };
+type FieldProps = {
+  label: ReactNode;
+  error?: string;
+  hint?: ReactNode;
+  optional?: boolean;
+};
 
 function useField(id: string | undefined, error?: string, hint?: ReactNode) {
   const auto = useId();
@@ -88,7 +131,9 @@ export function FieldShell({
     <div className={cx("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-semibold text-ink">
         {label}
-        {optional && <span className="font-normal text-ink-faint"> (optional)</span>}
+        {optional && (
+          <span className="font-normal text-ink-faint"> (optional)</span>
+        )}
       </label>
       {children}
       <FieldMessage id={id} error={error} hint={hint} />
@@ -96,10 +141,21 @@ export function FieldShell({
   );
 }
 
-export function FieldMessage({ id, error, hint }: { id: string; error?: string; hint?: ReactNode }) {
+export function FieldMessage({
+  id,
+  error,
+  hint,
+}: {
+  id: string;
+  error?: string;
+  hint?: ReactNode;
+}) {
   if (error)
     return (
-      <p id={`${id}-error`} className="flex items-start gap-1.5 text-sm text-crimson">
+      <p
+        id={`${id}-error`}
+        className="flex items-start gap-1.5 text-sm text-crimson"
+      >
         <ErrorIcon />
         <span>{error}</span>
       </p>
@@ -115,15 +171,30 @@ export function FieldMessage({ id, error, hint }: { id: string; error?: string; 
 
 const control = (error?: string) =>
   cx(
-    "w-full rounded-[var(--radius-control)] border bg-ink/[0.04] px-3.5 text-ink placeholder:text-ink-faint/80",
-    "transition-colors duration-150 focus-visible:outline-offset-0 focus:bg-ink/[0.07]",
-    error ? "border-crimson" : "border-ink/12 hover:border-ink/25",
+    "w-full rounded-[var(--radius-control)] border bg-card px-3.5 text-ink shadow-[0_1px_2px_rgb(60_45_25/0.05)] placeholder:text-ink-faint/70",
+    "transition-[border-color,box-shadow] duration-150 focus:border-vermilion focus:shadow-[0_0_0_3px_rgb(194_83_47/0.15)] focus-visible:outline-none",
+    error ? "border-crimson" : "border-rule hover:border-ink/30",
   );
 
-export function Input({ label, error, hint, optional, id, className, ...rest }: FieldProps & ComponentProps<"input">) {
+export function Input({
+  label,
+  error,
+  hint,
+  optional,
+  id,
+  className,
+  ...rest
+}: FieldProps & ComponentProps<"input">) {
   const { fid, describedBy } = useField(id, error, hint);
   return (
-    <FieldShell id={fid} label={label} error={error} hint={hint} optional={optional} className={className}>
+    <FieldShell
+      id={fid}
+      label={label}
+      error={error}
+      hint={hint}
+      optional={optional}
+      className={className}
+    >
       <input
         id={fid}
         aria-invalid={error ? true : undefined}
@@ -135,10 +206,25 @@ export function Input({ label, error, hint, optional, id, className, ...rest }: 
   );
 }
 
-export function Textarea({ label, error, hint, optional, id, className, ...rest }: FieldProps & ComponentProps<"textarea">) {
+export function Textarea({
+  label,
+  error,
+  hint,
+  optional,
+  id,
+  className,
+  ...rest
+}: FieldProps & ComponentProps<"textarea">) {
   const { fid, describedBy } = useField(id, error, hint);
   return (
-    <FieldShell id={fid} label={label} error={error} hint={hint} optional={optional} className={className}>
+    <FieldShell
+      id={fid}
+      label={label}
+      error={error}
+      hint={hint}
+      optional={optional}
+      className={className}
+    >
       <textarea
         id={fid}
         aria-invalid={error ? true : undefined}
@@ -162,12 +248,22 @@ export function Select({
 }: FieldProps & ComponentProps<"select">) {
   const { fid, describedBy } = useField(id, error, hint);
   return (
-    <FieldShell id={fid} label={label} error={error} hint={hint} optional={optional} className={className}>
+    <FieldShell
+      id={fid}
+      label={label}
+      error={error}
+      hint={hint}
+      optional={optional}
+      className={className}
+    >
       <select
         id={fid}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={cx(control(error), "h-11 appearance-none bg-[length:12px] bg-[right_0.85rem_center] bg-no-repeat pr-9")}
+        className={cx(
+          control(error),
+          "h-11 appearance-none bg-[length:12px] bg-[right_0.85rem_center] bg-no-repeat pr-9",
+        )}
         style={{
           backgroundImage:
             "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b4bdd3' stroke-width='1.6'/%3E%3C/svg%3E\")",
@@ -191,7 +287,11 @@ const tones = {
   danger: "bg-crimson-soft text-crimson border-crimson/30",
 } as const;
 
-export function Badge({ tone = "neutral", className, ...rest }: ComponentProps<"span"> & { tone?: keyof typeof tones }) {
+export function Badge({
+  tone = "neutral",
+  className,
+  ...rest
+}: ComponentProps<"span"> & { tone?: keyof typeof tones }) {
   return (
     <span
       className={cx(
@@ -205,11 +305,24 @@ export function Badge({ tone = "neutral", className, ...rest }: ComponentProps<"
 }
 
 export function Card({ className, ...rest }: ComponentProps<"div">) {
-  return <div className={cx("rounded-[var(--radius-card)] border border-ink/[0.08] bg-card shadow-lift", className)} {...rest} />;
+  return (
+    <div
+      className={cx(
+        "rounded-[var(--radius-card)] border border-ink/[0.08] bg-card shadow-lift",
+        className,
+      )}
+      {...rest}
+    />
+  );
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-ink/[0.06]", className)} />;
+  return (
+    <div
+      aria-hidden="true"
+      className={cx("animate-pulse rounded-md bg-ink/[0.06]", className)}
+    />
+  );
 }
 
 /** Page-level loading placeholder; announces itself once to screen readers. */
@@ -246,10 +359,18 @@ export function Alert({
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cx("flex flex-col gap-3 rounded-[var(--radius-card)] border p-4 sm:flex-row sm:items-start", styles, className)}
+      className={cx(
+        "flex flex-col gap-3 rounded-[var(--radius-card)] border p-4 sm:flex-row sm:items-start",
+        styles,
+        className,
+      )}
     >
       <div className="flex flex-1 gap-2.5">
-        {tone === "danger" ? <ErrorIcon className="mt-0.5 size-5 text-crimson" /> : <InfoIcon className="mt-0.5 size-5" />}
+        {tone === "danger" ? (
+          <ErrorIcon className="mt-0.5 size-5 text-crimson" />
+        ) : (
+          <InfoIcon className="mt-0.5 size-5" />
+        )}
         <div className="flex flex-col gap-1">
           {title && <p className="font-semibold">{title}</p>}
           {children && <div className="text-sm text-ink-soft">{children}</div>}
@@ -261,7 +382,15 @@ export function Alert({
 }
 
 /** Error state for a failed query, with a retry button. */
-export function ErrorState({ error, onRetry, title = "This didn't load" }: { error: unknown; onRetry?: () => void; title?: string }) {
+export function ErrorState({
+  error,
+  onRetry,
+  title = "This didn't load",
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  title?: string;
+}) {
   return (
     <Alert
       title={title}
@@ -278,7 +407,15 @@ export function ErrorState({ error, onRetry, title = "This didn't load" }: { err
   );
 }
 
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <div className="graticule flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-dashed border-ink/15 p-8 sm:items-center sm:text-center">
       <Postmark className="size-14 text-vermilion" />
@@ -294,18 +431,43 @@ export function EmptyState({ title, children, action }: { title: string; childre
 /** Circular postmark with wavy cancellation lines: the brand's stamp motif. */
 export function Postmark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true" fill="none" stroke="currentColor">
+    <svg
+      viewBox="0 0 64 64"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+    >
       <circle cx="24" cy="32" r="18" strokeWidth="2.5" />
-      <circle cx="24" cy="32" r="13" strokeWidth="1.2" strokeDasharray="2 2.5" />
+      <circle
+        cx="24"
+        cy="32"
+        r="13"
+        strokeWidth="1.2"
+        strokeDasharray="2 2.5"
+      />
       <path d="M8 32h32M24 16v32" strokeWidth="1" opacity=".5" />
-      <path d="M40 22c4 -3 8 3 12 0s8 3 10 0M40 32c4 -3 8 3 12 0s8 3 10 0M40 42c4 -3 8 3 12 0s8 3 10 0" strokeWidth="2.2" strokeLinecap="round" />
+      <path
+        d="M40 22c4 -3 8 3 12 0s8 3 10 0M40 32c4 -3 8 3 12 0s8 3 10 0M40 42c4 -3 8 3 12 0s8 3 10 0"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
-export function ErrorIcon({ className = "mt-0.5 size-4 shrink-0" }: { className?: string }) {
+export function ErrorIcon({
+  className = "mt-0.5 size-4 shrink-0",
+}: {
+  className?: string;
+}) {
   return (
-    <svg viewBox="0 0 20 20" className={cx("shrink-0", className)} aria-hidden="true" fill="currentColor">
+    <svg
+      viewBox="0 0 20 20"
+      className={cx("shrink-0", className)}
+      aria-hidden="true"
+      fill="currentColor"
+    >
       <path d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm-.9 4.2h1.8l-.2 6h-1.4l-.2-6Zm.9 9.3a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Z" />
     </svg>
   );
@@ -313,7 +475,12 @@ export function ErrorIcon({ className = "mt-0.5 size-4 shrink-0" }: { className?
 
 export function InfoIcon({ className = "size-4" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 20 20" className={cx("shrink-0", className)} aria-hidden="true" fill="currentColor">
+    <svg
+      viewBox="0 0 20 20"
+      className={cx("shrink-0", className)}
+      aria-hidden="true"
+      fill="currentColor"
+    >
       <path d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm0 3.6a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2Zm1.2 9.6H8.8v-1.4h.5V10h-.5V8.6h2v4.7h.4v1.4Z" />
     </svg>
   );
@@ -321,13 +488,28 @@ export function InfoIcon({ className = "size-4" }: { className?: string }) {
 
 export function CheckIcon({ className = "size-4" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 20 20" className={cx("shrink-0", className)} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2">
+    <svg
+      viewBox="0 0 20 20"
+      className={cx("shrink-0", className)}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+    >
       <path d="M4 10.5l4 4 8-9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-export function PageHeader({ title, children, actions }: { title: ReactNode; children?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  children,
+  actions,
+}: {
+  title: ReactNode;
+  children?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-4 border-b border-rule pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex max-w-2xl flex-col gap-2">
@@ -335,6 +517,40 @@ export function PageHeader({ title, children, actions }: { title: ReactNode; chi
         {children && <div className="text-lg text-ink-soft">{children}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+/** A card's photo band: the destination's Wikipedia photo, or a calm placeholder with its initial. */
+export function PhotoBand({
+  src,
+  place,
+  className,
+}: {
+  src?: string | null;
+  place: string;
+  className?: string;
+}) {
+  return (
+    <div className={cx("relative overflow-hidden bg-paper-deep", className)}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- remote Wikipedia thumbnail, sized by the band
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="size-full object-cover transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:scale-105"
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="graticule grid size-full place-items-center"
+        >
+          <span className="font-display text-5xl text-ink-faint/50">
+            {place.trim().charAt(0).toUpperCase()}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

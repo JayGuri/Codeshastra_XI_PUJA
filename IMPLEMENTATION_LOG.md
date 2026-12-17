@@ -92,3 +92,22 @@ Newest entries at the bottom. Each entry: what changed, why, and how it was chec
   - Each item gets a `tip` and a `getting_here`.
   - Photos are matched to places only when the Wikipedia article's coordinates are within 3 km of the stop (40 km for the destination cover), so a namesake elsewhere never shows.
 - **Fix:** Wikimedia started returning 403 to our User-Agent, which silently disabled the Wikivoyage guides. The default User-Agent now carries a contact URL, as Wikimedia's policy asks. Operators should set `HTTP_USER_AGENT` to name their own site.
+
+## 2026-12-18 — Free and reliable, sharper globe, friendlier pages
+
+- **AI never stops at one provider:** `LLM_FALLBACKS` lists free OpenAI-compatible backups such as Groq or Cerebras.
+  - They are tried in order when the primary refuses: quota (429), a bad key, or an outage.
+  - The list is checked when the API starts.
+- **Blank variables no longer wipe defaults:** a variable left blank on a host dashboard keeps its default (`env_ignore_empty`). Before this fix, a blank `HTTP_USER_AGENT` sent no User-Agent at all, and Nominatim and Wikipedia refuse such requests.
+- **Globe:**
+  - Renders at the screen's real pixel density with 4× MSAA and FXAA.
+  - Keyless Esri World Imagery, sharp down to street level, replaces Sentinel-2 (zoom 14).
+  - Imagery is softened to sit with the cream theme.
+  - Labels are drawn at 2× for sharpness, and long names are shortened.
+  - The panel has a warm backdrop, and the drag hint moved off the labels.
+- **Pages:**
+  - The trip header is a full photo band with the title over it, plus an "at a glance" line.
+  - Share and Journal stay visible; everything else sits under a More menu.
+  - Trip and community cards show the destination photo (the API returns `cover` on both).
+  - Form fields are white with a terracotta focus ring.
+  - Main actions use one terracotta style throughout.

@@ -255,6 +255,7 @@ class TripSummary(BaseModel):
     travelers: int
     created_at: datetime
     updated_at: datetime
+    cover: Picture | None = None
 
 
 class TripOut(TripSummary):
@@ -343,6 +344,7 @@ class ListingOut(BaseModel):
     joined: bool
     is_organizer: bool
     created_at: datetime
+    cover: Picture | None = None
 
 
 class ListingDetail(ListingOut):

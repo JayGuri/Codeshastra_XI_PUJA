@@ -170,7 +170,7 @@ export function Globe({
   const shown = picked && picked.key === key ? picked.point : null;
   return (
     <div
-      className={cx("relative overflow-hidden", label && "rounded-[var(--radius-card)] border border-ink/10 shadow-lift", className)}
+      className={cx("relative overflow-hidden", label && "rounded-[var(--radius-card)] border border-rule bg-[radial-gradient(circle_at_50%_42%,#fffdf9_0%,#f3ece1_55%,#e9dfcf_100%)] shadow-lift", className)}
     >
       <div ref={box} className="globe absolute inset-0" {...(label ? { role: "region", "aria-label": label } : { "aria-hidden": true })} />
       {status === "loading" && (
@@ -202,7 +202,7 @@ export function Globe({
         </div>
       )}
       {label && status === "ready" && (
-        <p className="glass pointer-events-none absolute right-3 top-3 hidden rounded-full px-3 py-1 text-xs text-ink-soft sm:block">
+        <p className="glass pointer-events-none absolute right-3 bottom-3 hidden rounded-full px-3 py-1 text-xs text-ink-soft sm:block">
           Drag to turn · Ctrl + scroll to zoom
         </p>
       )}
@@ -364,13 +364,15 @@ function draw(
     }
   }
 
+  // Drawn at 2× and scaled down by half, so label text stays sharp on any screen.
   const pill = (text: string, offsetY: number, color = "#1f2a2c") => ({
-    text,
-    font: "600 14px Inter, system-ui, sans-serif",
+    text: text.length > 28 ? `${text.slice(0, 27).trimEnd()}…` : text,
+    font: "600 28px Inter, system-ui, sans-serif",
+    scale: 0.5,
     fillColor: C.Color.fromCssColorString(color),
     showBackground: true,
     backgroundColor: C.Color.fromCssColorString("#fffdf9").withAlpha(0.94),
-    backgroundPadding: new C.Cartesian2(10, 6),
+    backgroundPadding: new C.Cartesian2(20, 12),
     verticalOrigin: C.VerticalOrigin.BOTTOM,
     pixelOffset: new C.Cartesian2(0, offsetY),
     ...onTop,

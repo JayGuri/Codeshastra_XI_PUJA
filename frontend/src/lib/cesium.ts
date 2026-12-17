@@ -42,9 +42,11 @@ export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
 
 /**
  * A Viewer with every widget switched off. With a Cesium ion token (NEXT_PUBLIC_CESIUM_ION_TOKEN): world terrain,
- * Bing aerial imagery with labels and OSM 3D buildings. Without one: EOX's Sentinel-2 cloudless 2016 satellite
- * mosaic (CC BY 4.0) over the Natural Earth II imagery bundled with CesiumJS (shown if EOX can't be reached), with
- * Esri's keyless light-grey street canvas fading in at city level, so routes read like a printed map.
+ * Bing aerial imagery with labels and OSM 3D buildings. Without one: Esri's keyless World Imagery (sharp down to
+ * street level) over the Natural Earth II imagery bundled with CesiumJS (shown if Esri can't be reached), with
+ * Esri's light-grey street canvas fading in at city level, so routes read like a printed map. Imagery is softened
+ * a touch (saturation, gamma) so the globe sits with the cream page instead of shouting over it. The canvas
+ * renders at the screen's real pixel density with 4× MSAA, so edges, routes and labels stay crisp.
  */
 export function createGlobe(C: Cesium, container: HTMLElement, interactive: boolean, altitude = 20_000_000) {
   const token = process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN;
@@ -68,12 +70,19 @@ export function createGlobe(C: Cesium, container: HTMLElement, interactive: bool
     maximumRenderTimeChange: Infinity,
     skyBox: false, // no starfield: the globe floats on the page's paper
     contextOptions: { webgl: { alpha: true } },
+    msaaSamples: 4,
+    useBrowserRecommendedResolution: false,
   });
+  // Real pixel density (capped at 2× so phones with 3× screens don't overheat).
+  viewer.resolutionScale = Math.min(window.devicePixelRatio || 1, 2);
   const { scene, camera } = viewer;
   scene.backgroundColor = C.Color.TRANSPARENT;
   if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
   if (scene.skyAtmosphere) scene.skyAtmosphere.show = false; // its dark rim shows on a light page
+  scene.postProcessStages.fxaa.enabled = true;
+  scene.globe.showGroundAtmosphere = true;
+  scene.globe.atmosphereLightIntensity = 12; // brighter, daylit look that matches the paper
   camera.setView({ destination: C.Cartesian3.fromDegrees(78, 20, altitude) });
   viewer.cesiumWidget.screenSpaceEventHandler.removeInputAction(C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
   const controls = scene.screenSpaceCameraController;
@@ -90,10 +99,10 @@ export function createGlobe(C: Cesium, container: HTMLElement, interactive: bool
   } else {
     viewer.imageryLayers.addImageryProvider(
       new C.UrlTemplateImageryProvider({
-        url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
-        maximumLevel: 14,
+        url: "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        maximumLevel: 19,
         credit: new C.Credit(
-          '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless 2016</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), CC BY 4.0',
+          "Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
           false, // listed under "Data attribution" so it doesn't cover the globe
         ),
       }),
@@ -105,6 +114,13 @@ export function createGlobe(C: Cesium, container: HTMLElement, interactive: bool
         credit: new C.Credit("Esri, HERE, Garmin, © OpenStreetMap contributors", true),
       }),
     );
+    // Soften every layer a little so the globe matches the cream page.
+    for (let i = 0; i < viewer.imageryLayers.length; i++) {
+      const layer = viewer.imageryLayers.get(i);
+      layer.saturation = 0.8;
+      layer.gamma = 1.08;
+      layer.brightness = 1.04;
+    }
     const fade = () => {
       streets.alpha = Math.min(0.95, Math.max(0, (90_000 - camera.positionCartographic.height) / 50_000));
       streets.show = streets.alpha > 0;

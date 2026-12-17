@@ -693,6 +693,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            cover?: components["schemas"]["Picture"] | null;
             itinerary: components["schemas"]["Itinerary"];
             /**
              * Members
@@ -775,6 +776,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            cover?: components["schemas"]["Picture"] | null;
         };
         /** ListingPage */
         ListingPage: {
@@ -994,6 +996,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            cover?: components["schemas"]["Picture"] | null;
             request: components["schemas"]["TripRequest"];
             progress: components["schemas"]["Progress"];
             /** Error */
@@ -1109,6 +1112,7 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            cover?: components["schemas"]["Picture"] | null;
         };
         /** UserOut */
         UserOut: {

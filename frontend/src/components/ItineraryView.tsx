@@ -137,7 +137,7 @@ export function ItineraryView({
             <Section title="Local wisdom" kicker="Tips">
               <ul className="flex flex-col gap-3">
                 {it.tips.map((t, i) => (
-                  <li key={i} className="reveal flex gap-3 rounded-2xl border border-ink/[0.06] bg-ink/[0.03] p-3.5">
+                  <li key={i} className="reveal flex gap-3 rounded-2xl border border-rule bg-card p-3.5">
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-marigold/15 text-sm font-semibold text-marigold">{i + 1}</span>
                     <span>{t}</span>
                   </li>
@@ -149,7 +149,7 @@ export function ItineraryView({
             <Section title="Packing list" kicker="Bring along">
               <ul className="flex flex-wrap gap-2">
                 {it.packing.map((p, i) => (
-                  <li key={i} className="rounded-full border border-ink/10 bg-ink/[0.04] px-3.5 py-1.5 text-sm">
+                  <li key={i} className="rounded-full border border-rule bg-card px-3.5 py-1.5 text-sm">
                     {p}
                   </li>
                 ))}
@@ -393,7 +393,7 @@ function WeatherChip({ w }: { w: NonNullable<Day["weather"]> }) {
         ? `up to ${Math.round(w.temp_max_c)} °C`
         : null;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 rounded-full border border-ink/10 bg-ink/[0.04] px-3.5 py-1.5 text-sm">
+    <p className="flex flex-wrap items-center gap-x-2 rounded-full border border-rule bg-card px-3.5 py-1.5 text-sm">
       <span className="font-semibold">{w.summary}</span>
       {temp && <span className="tabular">{temp}</span>}
       {w.precip_mm != null && w.precip_mm > 0 && <span className="tabular text-sky">{Math.round(w.precip_mm)} mm rain</span>}
