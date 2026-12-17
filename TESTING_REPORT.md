@@ -70,6 +70,7 @@ afterwards addresses that. One day needed the single repair retry and then passe
 | Frontend types, lint, tests, build | ✅ clean, clean, 13 passed, build OK |
 | API reached directly without `PROXY_SECRET` | ✅ 403 `forbidden`; the same request through the web app's proxy: 200 |
 | Live run on localhost (dev server + API + Ollama) with the secret on both sides | ✅ sign up 201; trip generated ("A Rainy Romance in Jaipur", 2 days); refinement by chat 200 in 12 s, saved as version 2; globe flies to the stops |
+| GitHub Actions CI | ✅ green on `d003b96`, both jobs: the first green run. Every earlier run failed because test trips called the real Open-Meteo and Wikivoyage, which can outlast the tests' 10 s on a runner's network (reproduced in a Linux container by black-holing both hosts); tests now get an instant 503 for every outside request |
 | `docker compose build` from clean | ✅ backend 340 MB, frontend 351 MB |
 | Images run as Render would (`PORT=10000`, `PROXY_SECRET`) | ✅ API on :10000 runs both migrations, health 200, `/api/meta` without the secret 403; web image serves `/cesium/Cesium.js` (6.1 MB) and proxies `/api/meta` with the secret (200) |
 | Journal photo of 11.1 MB (the API accepts at most 8 MB) | ✅ shrunk in the browser, uploaded, shown at 2400 × 1800; bytes stored in `photos.data`, nothing written to disk |
