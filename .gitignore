@@ -51,3 +51,4 @@ frontend/public/cesium/
 # Browser-test screenshots and logs
 .playwright-mcp/
 *.stackdump
+.neon
