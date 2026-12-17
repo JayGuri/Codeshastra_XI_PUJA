@@ -7,19 +7,21 @@ import { useId, type ComponentProps, type ReactNode } from "react";
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 const variants = {
-  primary: "bg-ink text-paper hover:bg-ink/90 border border-ink",
-  accent: "bg-vermilion text-white hover:bg-vermilion-deep border border-vermilion",
-  secondary: "bg-card text-ink border border-ink/25 hover:border-ink hover:bg-white",
-  ghost: "bg-transparent text-ink border border-transparent hover:bg-ink/5",
-  danger: "bg-crimson text-white border border-crimson hover:bg-crimson/90",
+  primary:
+    "border border-marigold/60 bg-gradient-to-r from-marigold to-vermilion text-space shadow-glow hover:brightness-110 hover:-translate-y-px active:translate-y-0",
+  accent: "border border-vermilion bg-vermilion text-space hover:brightness-110 hover:-translate-y-px active:translate-y-0",
+  secondary: "border border-white/12 bg-white/[0.04] text-ink backdrop-blur hover:border-white/25 hover:bg-white/[0.08]",
+  ghost: "border border-transparent bg-transparent text-ink hover:bg-white/[0.06]",
+  danger: "border border-crimson bg-crimson text-space hover:brightness-110",
 } as const;
-const sizes = { sm: "h-9 px-3 text-sm gap-1.5", md: "h-11 px-5 text-[0.95rem] gap-2" } as const;
+const sizes = { sm: "h-9 px-3 text-sm gap-1.5", md: "h-11 px-5 text-[0.95rem] gap-2", lg: "h-13 px-7 text-base gap-2" } as const;
 
 type ButtonStyle = { variant?: keyof typeof variants; size?: keyof typeof sizes };
 const buttonClass = ({ variant = "primary", size = "md" }: ButtonStyle, extra?: string) =>
   cx(
     "inline-flex items-center justify-center rounded-[var(--radius-control)] font-semibold whitespace-nowrap",
-    "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55 select-none",
+    "cursor-pointer transition-[transform,filter,background-color,border-color] duration-200 ease-[var(--ease-out-expo)]",
+    "disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:translate-y-0 select-none",
     variants[variant],
     sizes[size],
     extra,
@@ -113,9 +115,9 @@ export function FieldMessage({ id, error, hint }: { id: string; error?: string; 
 
 const control = (error?: string) =>
   cx(
-    "w-full rounded-[var(--radius-control)] border bg-card px-3 text-ink placeholder:text-ink-faint/80",
-    "transition-colors duration-150 focus-visible:outline-offset-0",
-    error ? "border-crimson" : "border-ink/25 hover:border-ink/50",
+    "w-full rounded-[var(--radius-control)] border bg-white/[0.04] px-3.5 text-ink placeholder:text-ink-faint/80",
+    "transition-colors duration-150 focus-visible:outline-offset-0 focus:bg-white/[0.07]",
+    error ? "border-crimson" : "border-white/12 hover:border-white/25",
   );
 
 export function Input({ label, error, hint, optional, id, className, ...rest }: FieldProps & ComponentProps<"input">) {
@@ -168,7 +170,7 @@ export function Select({
         className={cx(control(error), "h-11 appearance-none bg-[length:12px] bg-[right_0.85rem_center] bg-no-repeat pr-9")}
         style={{
           backgroundImage:
-            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2314213d' stroke-width='1.6'/%3E%3C/svg%3E\")",
+            "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b4bdd3' stroke-width='1.6'/%3E%3C/svg%3E\")",
         }}
         {...rest}
       >
@@ -181,10 +183,10 @@ export function Select({
 // ── Display ───────────────────────────────────────────────────────────────────────────────────
 
 const tones = {
-  neutral: "bg-paper-deep text-ink border-ink/15",
+  neutral: "bg-white/[0.06] text-ink-soft border-white/10",
   ink: "bg-ink text-paper border-ink",
   accent: "bg-vermilion/10 text-vermilion-deep border-vermilion/30",
-  marigold: "bg-marigold-soft text-ink border-marigold/60",
+  marigold: "bg-marigold-soft text-marigold border-marigold/40",
   success: "bg-leaf-soft text-leaf border-leaf/30",
   danger: "bg-crimson-soft text-crimson border-crimson/30",
 } as const;
@@ -203,11 +205,11 @@ export function Badge({ tone = "neutral", className, ...rest }: ComponentProps<"
 }
 
 export function Card({ className, ...rest }: ComponentProps<"div">) {
-  return <div className={cx("rounded-[var(--radius-card)] border border-rule bg-card", className)} {...rest} />;
+  return <div className={cx("rounded-[var(--radius-card)] border border-white/[0.08] bg-card/70 shadow-lift backdrop-blur-xl", className)} {...rest} />;
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-paper-deep", className)} />;
+  return <div aria-hidden="true" className={cx("animate-pulse rounded-md bg-white/[0.06]", className)} />;
 }
 
 /** Page-level loading placeholder; announces itself once to screen readers. */
@@ -278,7 +280,7 @@ export function ErrorState({ error, onRetry, title = "This didn't load" }: { err
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="graticule flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-dashed border-ink/30 p-8 sm:items-center sm:text-center">
+    <div className="graticule flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-dashed border-white/15 p-8 sm:items-center sm:text-center">
       <Postmark className="size-14 text-vermilion" />
       <h2 className="text-2xl">{title}</h2>
       {children && <div className="max-w-md text-ink-soft">{children}</div>}

@@ -16,7 +16,7 @@ const STATUS = {
 export default function TripsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <title>My trips · PUJA Travels</title>
+      <title>My trips · Safarnama</title>
       <RequireAuth>{() => <Trips />}</RequireAuth>
     </div>
   );

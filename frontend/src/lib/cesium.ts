@@ -44,7 +44,7 @@ export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: r
  * A Viewer with every widget switched off. With a Cesium ion token (NEXT_PUBLIC_CESIUM_ION_TOKEN): world terrain,
  * Bing aerial imagery with labels and OSM 3D buildings. Without one: EOX's Sentinel-2 cloudless 2016 satellite
  * mosaic (CC BY 4.0) over the Natural Earth II imagery bundled with CesiumJS (shown if EOX can't be reached), with
- * OpenStreetMap streets fading in at city level so stops stay readable.
+ * Esri's keyless dark-grey street canvas fading in at city level, so glowing routes read like a night map.
  */
 export function createGlobe(C: Cesium, container: HTMLElement, interactive: boolean, altitude = 20_000_000) {
   const token = process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN;
@@ -92,9 +92,15 @@ export function createGlobe(C: Cesium, container: HTMLElement, interactive: bool
         ),
       }),
     );
-    const streets = viewer.imageryLayers.addImageryProvider(new C.OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/" }));
+    const streets = viewer.imageryLayers.addImageryProvider(
+      new C.UrlTemplateImageryProvider({
+        url: "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        maximumLevel: 16,
+        credit: new C.Credit("Esri, HERE, Garmin, © OpenStreetMap contributors", true),
+      }),
+    );
     const fade = () => {
-      streets.alpha = Math.min(1, Math.max(0, (60_000 - camera.positionCartographic.height) / 40_000));
+      streets.alpha = Math.min(0.95, Math.max(0, (90_000 - camera.positionCartographic.height) / 50_000));
       streets.show = streets.alpha > 0;
     };
     camera.percentageChanged = 0.05;

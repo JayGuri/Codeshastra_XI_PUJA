@@ -1,4 +1,4 @@
-# PUJA Travels — Architecture
+# Safarnama — Architecture
 
 This is the target architecture adopted in the December 2026 rebuild. Decisions and the reasons
 for them are recorded inline; `IMPLEMENTATION_LOG.md` records when each landed.

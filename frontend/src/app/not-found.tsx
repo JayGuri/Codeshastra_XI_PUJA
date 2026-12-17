@@ -3,7 +3,7 @@ import { ButtonLink, EmptyState } from "@/components/ui";
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <title>Page not found · PUJA Travels</title>
+      <title>Page not found · Safarnama</title>
       <EmptyState
         title="This page isn't on the map"
         action={

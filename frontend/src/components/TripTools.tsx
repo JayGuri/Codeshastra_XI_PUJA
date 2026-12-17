@@ -115,7 +115,7 @@ function Bubble({ m }: { m: Message }) {
   return (
     <li className={cx("flex max-w-[88%] flex-col gap-1", mine ? "self-end items-end" : "self-start")}>
       <p className={cx("rounded-2xl px-3.5 py-2 whitespace-pre-wrap", mine ? "rounded-br-sm bg-ink text-paper" : "rounded-bl-sm border border-rule bg-paper")}>
-        <span className="sr-only">{mine ? "You: " : "PUJA: "}</span>
+        <span className="sr-only">{mine ? "You: " : "Safarnama: "}</span>
         {m.content}
       </p>
       {!mine && m.version != null && <Badge tone="marigold">Saved as version {m.version}</Badge>}

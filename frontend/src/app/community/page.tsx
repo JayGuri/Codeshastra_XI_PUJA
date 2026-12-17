@@ -18,7 +18,7 @@ const TIER: Record<string, string> = { budget: "Budget", comfort: "Comfort", lux
 export default function CommunityPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <title>Community trips · PUJA Travels</title>
+      <title>Community trips · Safarnama</title>
       <Suspense fallback={<LoadingBlock />}>
         <Community />
       </Suspense>

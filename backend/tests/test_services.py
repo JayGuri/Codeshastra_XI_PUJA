@@ -132,3 +132,19 @@ def test_drafted_lists_lose_repeats():
 
     m = M(packing=["Sunscreen", "light jacket", "sunscreen ", "Light Jacket", "Hat", "Scarf"])
     assert m.packing == ["Sunscreen", "light jacket", "Hat"]
+
+
+@respx.mock
+async def test_place_photo_only_from_an_article_near_the_place():
+    from app.schemas import LatLng
+    from app.services.media import picture
+
+    page = lambda i, title, lat, lng: {"index": i, "title": title, "fullurl": f"https://en.wikipedia.org/wiki/{title}",  # noqa: E731
+                                       "thumbnail": {"source": f"https://upload.wikimedia.org/{title}.jpg"},
+                                       "coordinates": [{"lat": lat, "lon": lng}]}
+    respx.get("https://en.wikipedia.org/w/api.php").respond(json={"query": {"pages": [
+        page(1, "Namesake_far_away", 40.7, -74.0), page(2, "Hawa_Mahal", 26.9239, 75.8267)]}})
+    async with httpx.AsyncClient() as http:
+        got = await picture(http, Settings(_env_file=None), "Hawa Mahal", LatLng(lat=26.92, lng=75.82))
+        assert got and got.title == "Hawa_Mahal"
+        assert await picture(http, Settings(_env_file=None), "Hawa Mahal", LatLng(lat=19.07, lng=72.87)) is None

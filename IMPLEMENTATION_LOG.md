@@ -72,3 +72,23 @@ Newest entries at the bottom. Each entry: what changed, why, and how it was chec
   because Vercel refuses request bodies over 4.5 MB.
 - The Docker image listens on `$PORT` (Render sets it); Alembic escapes `%` in database URLs, and
   the Alembic CLI reads the same settings as the app.
+
+## 2026-12-17 — Safarnama: visual redesign and planner upgrade
+
+- **New name:** Safarnama ("the story of a journey"). New logo, favicon and titles.
+- **Theme:** "night flight" dark theme. It uses glass panels, an aurora backdrop, marigold and coral accents, Fraunces display type and Inter body text. Cards reveal on scroll using CSS view timelines, and reduced motion is respected.
+- **Globe:**
+  - Custom canvas beacons, numbered and coloured per day, replace the default pins. Origin and destination use teardrop pins.
+  - Day routes glow and follow real roads (OSRM), falling back to straight lines when OSRM is unavailable.
+  - Dark Esri street canvas at city level. CARTO's tiles now require an API key.
+  - The camera moves only when the trip or day changes.
+- **Itinerary as a visual guide:**
+  - Each day has its own colour and timeline. Each stop is a card with a Wikipedia photo, category icon, an insider tip and how to get there.
+  - Clicking a card flies the globe to that stop. Clicking a beacon scrolls the plan to the stop.
+  - The trip header uses the destination's photo as its cover.
+- **Planner (AI agents):**
+  - New system prompt, framed as a local expert friend.
+  - Days must flow geographically.
+  - Each item gets a `tip` and a `getting_here`.
+  - Photos are matched to places only when the Wikipedia article's coordinates are within 3 km of the stop (40 km for the destination cover), so a namesake elsewhere never shows.
+- **Fix:** Wikimedia started returning 403 to our User-Agent, which silently disabled the Wikivoyage guides. The default User-Agent now carries a contact URL, as Wikimedia's policy asks. Operators should set `HTTP_USER_AGENT` to name their own site.

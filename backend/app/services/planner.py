@@ -34,6 +34,7 @@ from . import prompts
 from .geo import Geocoder, GeoUnavailable
 from .guide import fetch_guide
 from .llm import LLM, LLMError
+from .media import picture
 from .weather import daily_weather
 
 log = logging.getLogger("puja.planner")
@@ -253,9 +254,10 @@ class Planner:
             for o, dd in zip(plan.days, day_drafts, strict=True)
         ]
 
-        self._progress(trip_id, "verifying", "Checking every place exists on the map", total, total)
-        days = await self.verify_days(days, dest)
-        lodging = await self._verify_lodging(plan, dest)
+        self._progress(trip_id, "verifying", "Checking every place on the map and finding photos", total, total)
+        days, lodging, cover = await asyncio.gather(
+            self.verify_days(days, dest), self._verify_lodging(plan, dest),
+            picture(self.http, self.s, dest.name, dest, radius_km=40))
 
         self._progress(trip_id, "finalizing", "Adding up the budget", total, total)
         getting_there = GettingThere(**plan.getting_there.model_dump()) if plan.getting_there else None
@@ -271,7 +273,7 @@ class Planner:
             start_date=req.start_date, end_date=req.end_date, travelers=req.travelers,
             currency=req.currency, getting_there=getting_there, days=days, lodging=lodging,
             budget=budget, tips=plan.tips, packing=plan.packing,
-            warnings=collect_warnings(days, lodging, budget, notes), sources=sources,
+            warnings=collect_warnings(days, lodging, budget, notes), sources=sources, cover=cover,
         )
 
     async def verify_days(self, days: list[Day], dest: Place) -> list[Day]:
@@ -282,7 +284,9 @@ class Planner:
                 loc = await self.geo.near(item.place_name, dest)
             except GeoUnavailable:
                 return item.model_copy(update={"unchecked": True})
-            return item.model_copy(update={"location": loc, "verified": loc is not None, "unchecked": False})
+            image = await picture(self.http, self.s, item.place_name, loc) if loc else None
+            return item.model_copy(update={"location": loc, "verified": loc is not None, "unchecked": False,
+                                           "image": image})
 
         out = []
         for d in days:

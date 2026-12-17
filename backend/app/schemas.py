@@ -142,6 +142,14 @@ class Weather(BaseModel):
     source: Literal["forecast", "historical"]
 
 
+class Picture(BaseModel):
+    """A Wikipedia lead image; `page_url` credits the article it came from."""
+
+    url: str
+    page_url: str
+    title: str
+
+
 class Item(BaseModel):
     id: str
     start_time: str
@@ -154,6 +162,9 @@ class Item(BaseModel):
     location: LatLng | None = None
     verified: bool = False
     unchecked: bool = Field(default=False, description="Map service was unavailable; existence not checked")
+    tip: str = ""
+    getting_here: str = ""
+    image: Picture | None = None
 
 
 class Day(BaseModel):
@@ -220,6 +231,7 @@ class Itinerary(BaseModel):
     packing: list[str]
     warnings: list[str]
     sources: list[Source]
+    cover: Picture | None = None
 
 
 # ── Trips ──────────────────────────────────────────────────────────────────────
@@ -473,6 +485,10 @@ class ItemDraft(Draft):
     category: Category
     description: Text(400)
     est_cost_per_person: Cost
+    tip: Text(200) = Field(default="", description="One insider tip: best time, what to order, how to skip queues")
+    getting_here: Text(120) = Field(
+        default="", description="How to get here from the previous stop, e.g. '10 min walk'; empty for the first stop"
+    )
 
 
 class DayDraft(Draft):

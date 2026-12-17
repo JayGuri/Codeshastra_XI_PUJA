@@ -52,7 +52,7 @@ function TripLoader({ id }: { id: string }) {
   const t = trip.data;
   return (
     <>
-      <title>{`${t.title} · PUJA Travels`}</title>
+      <title>{`${t.title} · Safarnama`}</title>
       {t.status === "generating" && <Generating trip={t} />}
       {t.status === "failed" && <Failed trip={t} />}
       {t.status === "ready" && t.itinerary && <Workspace trip={t} />}
@@ -61,8 +61,26 @@ function TripLoader({ id }: { id: string }) {
 }
 
 function TripHeading({ trip, children }: { trip: TripOut; children?: React.ReactNode }) {
+  const cover = trip.itinerary?.cover;
   return (
-    <div className="flex flex-col gap-4 border-b border-rule pb-5 lg:flex-row lg:items-end lg:justify-between">
+    <div className="relative isolate flex min-h-56 flex-col gap-4 overflow-hidden rounded-[var(--radius-card)] border border-white/[0.08] p-6 lg:flex-row lg:items-end lg:justify-between">
+      {cover ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- remote Wikipedia photo of the destination */}
+          <img src={cover.url} alt="" className="absolute inset-0 -z-20 size-full scale-105 object-cover" />
+          <a
+            href={cover.page_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="no-print absolute top-3 right-3 rounded-full bg-black/50 px-2 py-0.5 text-[10px] text-white/80 backdrop-blur hover:text-white"
+          >
+            Photo: Wikipedia<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </>
+      ) : (
+        <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[radial-gradient(ellipse_at_20%_0%,#ffb54733,transparent_60%),radial-gradient(ellipse_at_90%_100%,#5ec8ff26,transparent_55%)]" />
+      )}
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-paper via-paper/75 to-paper/10" />
       <div className="flex flex-col gap-1.5">
         <Link href="/trips" className="no-print text-sm font-semibold text-ink-soft hover:text-ink">
           ← My trips
@@ -136,6 +154,7 @@ function Workspace({ trip }: { trip: TripOut }) {
   const [tab, setTab] = useState<Panel>("plan");
   const [day, setDay] = useState<number | "all">("all");
   const [dialog, setDialog] = useState<DialogName>("");
+  const [focus, setFocus] = useState<string | null>(null);
   const close = () => setDialog("");
 
   return (
@@ -198,11 +217,25 @@ function Workspace({ trip }: { trip: TripOut }) {
               setDay(d);
               setTab("map");
             }}
+            focus={focus}
+            onFocus={(id) => {
+              setFocus(id);
+              setTab("map");
+            }}
           />
         </div>
         <div className="no-print flex flex-col gap-6 lg:sticky lg:top-24 lg:h-[calc(100dvh-7rem)]">
           <div {...panelProps("trip", "map")} className={cx(tab !== "map" && "hidden", "lg:block lg:h-[58%] lg:min-h-0")}>
-            <TripMap itinerary={it} day={day} onDayChange={setDay} className="h-[60dvh] min-h-[320px] lg:h-auto lg:min-h-0 lg:flex-1" />
+            <TripMap
+              itinerary={it}
+              day={day}
+              onDayChange={setDay}
+              focus={focus}
+              onSelect={(id) => {
+                setFocus(id);
+                document.getElementById(`stop-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              className="h-[60dvh] min-h-[320px] lg:h-auto lg:min-h-0 lg:flex-1" />
           </div>
           <div {...panelProps("trip", "chat")} className={cx(tab !== "chat" && "hidden", "lg:block lg:min-h-0 lg:flex-1")}>
             <RefineChat trip={trip} />

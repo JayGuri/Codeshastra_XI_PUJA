@@ -1,20 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Public_Sans, Young_Serif } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-const display = Young_Serif({ weight: "400", subsets: ["latin"], variable: "--font-young-serif", display: "swap" });
-const sans = Public_Sans({ subsets: ["latin"], variable: "--font-public-sans", display: "swap" });
+const display = Fraunces({ subsets: ["latin"], axes: ["opsz", "SOFT"], variable: "--font-fraunces", display: "swap" });
+const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "PUJA Travels — trip plans you can check", template: "%s · PUJA Travels" },
+  title: { default: "Safarnama — your trip, told on a living globe", template: "%s · Safarnama" },
   description:
-    "Describe a trip and get a day-by-day plan with places checked against OpenStreetMap, weather from Open-Meteo and a budget added up line by line.",
+    "Describe a trip and watch it unfold on a 3D globe: a day-by-day plan with every place checked on the map, photos, local tips, weather and a budget added up line by line.",
 };
 
-export const viewport: Viewport = { themeColor: "#f4efe3" };
+export const viewport: Viewport = { themeColor: "#060912", colorScheme: "dark" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -26,16 +26,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
+        <div className="aurora" aria-hidden="true" />
         <Providers>
           <Header />
           <main id="main" className="flex-1">
             {children}
           </main>
-          <footer className="no-print border-t border-rule">
+          <footer className="no-print border-t border-white/[0.06]">
             <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-ink-faint sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <p>
                 Maps © <a className="underline hover:text-ink" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, globe by{" "}
-                <a className="underline hover:text-ink" href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>. Weather by{" "}
+                <a className="underline hover:text-ink" href="https://cesium.com/platform/cesiumjs/">CesiumJS</a>, dark streets by{" "}
+                <a className="underline hover:text-ink" href="https://www.esri.com">Esri</a>. Photos from{" "}
+                <a className="underline hover:text-ink" href="https://www.wikipedia.org">Wikipedia</a>. Weather by{" "}
                 <a className="underline hover:text-ink" href="https://open-meteo.com">Open-Meteo</a>. Guides from{" "}
                 <a className="underline hover:text-ink" href="https://en.wikivoyage.org">Wikivoyage</a>.
               </p>

@@ -62,7 +62,8 @@ export interface paths {
         /**
          * Find Place
          * @description Locate a city for the planner's globe preview. Cached and rate-limited like trip geocoding;
-         *     signed-in users only, so it can't be used as an open Nominatim proxy.
+         *     signed-in users only, with a daily quota, so it can't be used as an open Nominatim proxy or to
+         *     starve trip generation of the shared one-request-per-second Nominatim slot.
          */
         get: operations["find_place_api_places_get"];
         put?: never;
@@ -563,6 +564,17 @@ export interface components {
              * @default false
              */
             unchecked: boolean;
+            /**
+             * Tip
+             * @default
+             */
+            tip: string;
+            /**
+             * Getting Here
+             * @default
+             */
+            getting_here: string;
+            image?: components["schemas"]["Picture"] | null;
         };
         /** Itinerary */
         Itinerary: {
@@ -600,6 +612,7 @@ export interface components {
             warnings: string[];
             /** Sources */
             sources: components["schemas"]["Source"][];
+            cover?: components["schemas"]["Picture"] | null;
         };
         /** LatLng */
         LatLng: {
@@ -856,6 +869,18 @@ export interface components {
             width: number;
             /** Height */
             height: number;
+        };
+        /**
+         * Picture
+         * @description A Wikipedia lead image; `page_url` credits the article it came from.
+         */
+        Picture: {
+            /** Url */
+            url: string;
+            /** Page Url */
+            page_url: string;
+            /** Title */
+            title: string;
         };
         /** Place */
         Place: {

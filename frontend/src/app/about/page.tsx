@@ -9,7 +9,7 @@ export default function About() {
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-12 px-4 py-12 sm:px-6">
       <header className="flex flex-col gap-4 border-b border-rule pb-8">
-        <h1 className="text-5xl sm:text-6xl">About PUJA Travels</h1>
+        <h1 className="text-5xl sm:text-6xl">About Safarnama</h1>
         <p className="text-xl text-ink-soft">
           A trip planner that drafts a day-by-day itinerary with a language model, then checks it against open data before showing it to you.
         </p>
@@ -81,7 +81,7 @@ export default function About() {
       <section className="flex flex-col gap-5">
         <h2 className="text-3xl">The team</h2>
         <p className="text-lg leading-relaxed">
-          PUJA Travels started at the Codeshastra XI hackathon, built by four students. It has since been rebuilt into the app you&apos;re
+          Safarnama (first called PUJA Travels) started at the Codeshastra XI hackathon, built by four students. It has since been rebuilt into the app you&apos;re
           using now.
         </p>
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">

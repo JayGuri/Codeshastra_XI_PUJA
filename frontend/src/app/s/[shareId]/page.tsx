@@ -19,7 +19,7 @@ export default function SharedTripPage() {
       {shared.isPending && <LoadingBlock label="Loading shared plan" />}
       {shared.isError &&
         (shared.error instanceof ApiError && shared.error.status === 404 ? (
-          <EmptyState title="This link doesn't work" action={<ButtonLink href="/">Go to PUJA Travels</ButtonLink>}>
+          <EmptyState title="This link doesn't work" action={<ButtonLink href="/">Go to Safarnama</ButtonLink>}>
             The owner may have stopped sharing this plan, or the link is incomplete.
           </EmptyState>
         ) : (
@@ -27,7 +27,7 @@ export default function SharedTripPage() {
         ))}
       {shared.data && (
         <div className="flex flex-col gap-6">
-          <title>{`${shared.data.title} · PUJA Travels`}</title>
+          <title>{`${shared.data.title} · Safarnama`}</title>
           <div className="flex flex-col gap-3 border-b border-rule pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-1.5">
               <p className="text-sm text-ink-soft">

@@ -299,7 +299,7 @@ function Choice<T extends string>({
             className={cx(
               "relative flex cursor-pointer flex-col gap-0.5 rounded-[var(--radius-control)] border bg-card p-3 transition-colors duration-150",
               "has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-vermilion",
-              value === o.value ? "border-ink bg-white shadow-[inset_0_0_0_1px_var(--color-ink)]" : error ? "border-crimson" : "border-ink/25 hover:border-ink/60",
+              value === o.value ? "border-marigold bg-marigold/10 shadow-[inset_0_0_0_1px_var(--color-marigold)]" : error ? "border-crimson" : "border-ink/25 hover:border-ink/60",
             )}
           >
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />

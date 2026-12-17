@@ -1,9 +1,11 @@
-# PUJA Travels
+# Safarnama
 
 An AI travel planner that you can actually trust with a map and a budget.
 
+*Safarnama* is Urdu and Hindi for "the story of a journey". The project began as **PUJA Travels** at the Codeshastra XI hackathon (2025).
+
 Describe a trip — where from, where to, dates, who's going, interests, pace and a budget (₹ by
-default) — and PUJA Travels builds a day-by-day plan, pins it on a 3D globe and lets you refine it
+default) — and Safarnama builds a day-by-day plan, pins it on a 3D globe and lets you refine it
 by chatting. Every change is a version you can restore. Share a read-only link, publish the plan as
 a **community group trip** others can join, and keep a **journal** of places and photos.
 

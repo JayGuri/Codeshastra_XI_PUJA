@@ -91,7 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 task.cancel()
         engine.dispose()
 
-    app = FastAPI(title="PUJA Travels API", version="1.0.0", lifespan=lifespan,
+    app = FastAPI(title="Safarnama API", version="1.0.0", lifespan=lifespan,
                   openapi_url="/api/openapi.json", docs_url="/api/docs", redoc_url=None)
     app.state.settings, app.state.engine, app.state.sessionmaker = s, engine, sm
     app.state.tasks = set()
@@ -105,7 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if (s.proxy_secret and path.startswith("/api/") and not path.startswith("/api/health")
                 and not secrets.compare_digest(request.headers.get("x-proxy-secret", "").encode(),
                                                s.proxy_secret.encode())):
-            return forbidden("Requests must come through the PUJA Travels web app")
+            return forbidden("Requests must come through the Safarnama web app")
         if request.method in UNSAFE and path.startswith("/api/"):
             origin = (request.headers.get("origin") or "").rstrip("/")
             cross = request.headers.get("sec-fetch-site") == "cross-site"

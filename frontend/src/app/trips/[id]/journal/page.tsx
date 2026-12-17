@@ -50,7 +50,7 @@ function Journal({ tripId }: { tripId: string }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <title>{`Journal: ${trip.data.title} · PUJA Travels`}</title>
+      <title>{`Journal: ${trip.data.title} · Safarnama`}</title>
       <div className="flex flex-col gap-1.5 border-b border-rule pb-5">
         <Link href={`/trips/${encodedTripId}`} className="text-sm font-semibold text-ink-soft hover:text-ink">
           ← {trip.data.title}

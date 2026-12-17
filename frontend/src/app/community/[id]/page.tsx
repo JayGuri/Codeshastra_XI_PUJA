@@ -47,7 +47,7 @@ export default function ListingPage() {
         ))}
       {listing.data && (
         <div className="flex flex-col gap-8">
-          <title>{`${listing.data.title} · PUJA Travels`}</title>
+          <title>{`${listing.data.title} · Safarnama`}</title>
           <div className="flex flex-col gap-1.5 border-b border-rule pb-5">
             <Link href="/community" className="text-sm font-semibold text-ink-soft hover:text-ink">
               ← Group trips

@@ -43,7 +43,9 @@ class Settings(BaseSettings):
     open_meteo_url: str = "https://api.open-meteo.com"
     open_meteo_archive_url: str = "https://archive-api.open-meteo.com"
     wikivoyage_api: str = "https://en.wikivoyage.org/w/api.php"
-    http_user_agent: str = "PUJA-Travels/1.0 (self-hosted trip planner)"
+    wikipedia_api: str = "https://en.wikipedia.org/w/api.php"
+    # Wikimedia refuses agents without a contact URL (403); set HTTP_USER_AGENT to name your own site.
+    http_user_agent: str = "Safarnama/1.0 (https://www.mediawiki.org/wiki/API:Etiquette; self-hosted trip planner)"
     http_timeout_s: float = 15
 
     # Product limits
