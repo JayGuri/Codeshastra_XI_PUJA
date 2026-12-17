@@ -108,8 +108,9 @@ Problems: failing build, dead code, committed secrets, unpinned deps, two entry 
 - **Accept:** E2E green against the real stack; issues found are fixed or listed as known limitations.
 
 ### M9 — Delivery (A1)
-- [ ] Dockerfiles (backend, frontend), `docker-compose.yml` with volumes + health checks — written; `docker compose up` from clean not yet run
-- [x] GitHub Actions CI: backend lint + tests, frontend lint + typecheck + tests + build
+- [x] Dockerfiles (backend, frontend), `docker-compose.yml` with volumes + health checks — both images built from clean and run; `docker compose up` itself not yet run
+- [x] GitHub Actions CI: backend lint + tests (SQLite and Postgres 17), frontend lint + typecheck + tests + build
+- [x] Free hosting: Vercel (web) + Render (API, `render.yaml`) + Neon (Postgres); photos in the database, `PROXY_SECRET`, photo shrink under Vercel's body limit, README guide
 - [x] README rewrite: what it is, screenshots, quick start (Docker and manual), env vars, LLM options incl. Ollama, testing, deployment, backups, credits/licences (OSM, Wikivoyage CC BY-SA, Open-Meteo, OpenFreeMap)
 - [ ] Final docs pass: ARCHITECTURE, IMPLEMENTATION_LOG, TESTING_REPORT reflect reality
 - **Accept:** a fresh clone can be run by following the README alone.

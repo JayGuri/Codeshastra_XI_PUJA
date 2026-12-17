@@ -42,9 +42,9 @@ Conclusion: no user journey worked at the start of the rebuild.
 | Create trip | ✅ 202, progress view advances through the stages; plan ready in about 2 minutes |
 | Trip workspace | ✅ plan, budget (₹41,900 vs ₹40,000, flagged over), warnings, chat panel; globe flies orbit → route → Jaipur (camera measured at 20,000 km → 1,473 km → 11 km) with numbered stops and the day route |
 
-Not yet run in the browser this round: refine by chat, restore a version, share link while signed
-out, publish and join from a second account, journal photo upload. The API tests cover each of
-these.
+Not yet run in the browser this round: restore a version, share link while signed out, publish
+and join from a second account. The API tests cover each of these. Refinement and a journal photo
+upload were run in the browser in the deployment round below.
 
 ### AI evaluation (`python -m evals.run`, `qwen2.5:3b`, `LLM_CONCURRENCY=1`)
 
@@ -60,6 +60,23 @@ All five plans validated and matched the requested day counts and interests. "Un
 because Photon was timing out from this machine during the run; the Nominatim fallback added
 afterwards addresses that. One day needed the single repair retry and then passed.
 
+## Deployment readiness (2026-12-17)
+
+| Check | Result |
+|---|---|
+| Backend tests on SQLite | ✅ 35 passed (adds proxy secret, Postgres URL handling, photo move from disk to database) |
+| Backend tests on Postgres 17 (Docker, `TEST_DATABASE_URL`) | ✅ 35 passed; tables, `bytea` photo column and migration head confirmed with `psql` |
+| Migrations on Postgres via the Alembic CLI | ✅ `downgrade base` then `upgrade head`, both exit 0 |
+| Frontend types, lint, tests, build | ✅ clean, clean, 13 passed, build OK |
+| API reached directly without `PROXY_SECRET` | ✅ 403 `forbidden`; the same request through the web app's proxy: 200 |
+| Live run on localhost (dev server + API + Ollama) with the secret on both sides | ✅ sign up 201; trip generated ("A Rainy Romance in Jaipur", 2 days); refinement by chat 200 in 12 s, saved as version 2; globe flies to the stops |
+| `docker compose build` from clean | ✅ backend 340 MB, frontend 351 MB |
+| Images run as Render would (`PORT=10000`, `PROXY_SECRET`) | ✅ API on :10000 runs both migrations, health 200, `/api/meta` without the secret 403; web image serves `/cesium/Cesium.js` (6.1 MB) and proxies `/api/meta` with the secret (200) |
+| Journal photo of 11.1 MB (the API accepts at most 8 MB) | ✅ shrunk in the browser, uploaded, shown at 2400 × 1800; bytes stored in `photos.data`, nothing written to disk |
+
+Not tested: an actual deployment to Vercel, Render and Neon (needs the owner's accounts), and the
+hosted AI providers (no keys here; only Ollama was used).
+
 ### Known issues
 
 - Photon and Wikivoyage both block or throttle this machine's IP at times. Plans still complete,
@@ -67,7 +84,7 @@ afterwards addresses that. One day needed the single repair retry and then passe
 - The 3B local model sometimes repeats a sight across days (flagged as a warning) and can overshoot
   a luxury budget (flagged as over budget). A larger model does better.
 - Password reset is out of scope (no email service).
-- On Postgres the community join needs SERIALIZABLE isolation for the seat check (noted in code).
 - The per-email login ceiling (20 failures per 15 minutes) can lock out a real user under attack;
   removing that needs a CAPTCHA.
-- `docker compose up` from a clean machine has not been run in this environment.
+- `docker compose up` itself (volumes, health-check ordering) has not been run; both images were built
+  from clean and run on their own.

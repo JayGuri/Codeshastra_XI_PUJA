@@ -51,3 +51,24 @@ Newest entries at the bottom. Each entry: what changed, why, and how it was chec
   five minutes.
 - Added the missing frontend Dockerfile (standalone output); compose passes the optional ion token
   as a build arg.
+
+## 2026-12-17 — Ready for free hosting: Vercel + Render + Neon
+
+- The owner asked for a free deployment on Vercel. The API can't run as a Vercel function (planning
+  runs for minutes in the background), so the web app goes on Vercel, the API on Render's free plan
+  (`render.yaml`) and the database on Neon's free Postgres.
+- Render's free plan has no disk, so journal photos moved into the database (`photos.data`, loaded
+  only when a photo is served). A migration copies photos saved on disk by earlier versions into the
+  table and leaves the files alone; its downgrade writes them back out.
+- Postgres support: hosted `postgres://` URLs are switched to the psycopg 3 driver, which is now a
+  dependency. The whole API test suite runs on Postgres with `TEST_DATABASE_URL`, and CI does so
+  against Postgres 17. Two things SQLite had let through were fixed: a placeholder trip title could
+  exceed its 120-character column, and the community join's seat check now locks the listing row.
+- `PROXY_SECRET`: the Next.js proxy sends it and the API refuses `/api` requests without it (health
+  checks excepted). Only the proxy can reach the API, so the client IP it forwards can be trusted
+  for login throttling (`FORWARDED_ALLOW_IPS=*` on Render, `TRUSTED_IP_HEADER=x-real-ip` on Vercel).
+- Vercel limits: the proxy route may run 120 s (a sleeping Render service takes about a minute to
+  wake), and photos over 4 MB are scaled to 2400 px and re-encoded in the browser before upload,
+  because Vercel refuses request bodies over 4.5 MB.
+- The Docker image listens on `$PORT` (Render sets it); Alembic escapes `%` in database URLs, and
+  the Alembic CLI reads the same settings as the app.

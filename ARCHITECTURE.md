@@ -18,8 +18,8 @@ for them are recorded inline; `IMPLEMENTATION_LOG.md` records when each landed.
                │     ├─ guide text  → Wikivoyage (MediaWiki API)
                │     └─ LLM         → Anthropic Messages API  |  any OpenAI-compatible API
                │                       (Gemini, OpenAI, Groq, OpenRouter, local Ollama)
-               ├─ SQLAlchemy 2 + Alembic → SQLite (default) or PostgreSQL
-               └─ uploads/ (journal photos, re-encoded, EXIF stripped)
+               └─ SQLAlchemy 2 + Alembic → SQLite (default) or PostgreSQL
+                     (journal photos stored as re-encoded WebP, EXIF stripped)
 ```
 
 All external data sources are free and keyless. Only the LLM needs a credential, and a local
@@ -87,12 +87,12 @@ listings         id, trip_id → trips (unique), organizer_id → users, title, 
                  itinerary_snapshot (JSON), created_at
 listing_members  listing_id → listings, user_id → users, joined_at   PK(listing_id, user_id)
 journal_entries  id, trip_id → trips, place_name, lat, lng, note, visited_on, created_at
-photos           id, entry_id → journal_entries, path, width, height, bytes, created_at
+photos           id, entry_id → journal_entries, data (WebP, deferred load), width, height, bytes, created_at
 geocode_cache    key (unique), result (JSON), created_at
 ```
 
-Deletes cascade from a trip to its versions, messages, listing, journal and photos (photo files
-are removed with them). Indexes on every foreign key and on `listings(status, depart_date)`.
+Deletes cascade from a trip to its versions, messages, listing, journal and photos. Photos live in
+the database (no disk needed on free hosts); the browser shrinks photos over 4 MB before upload. Indexes on every foreign key and on `listings(status, depart_date)`.
 
 ## 5. Itinerary schema (stored per version)
 
@@ -214,11 +214,13 @@ shared trip, community (browse / detail / publish), journal (per trip), about.
 argon2id password hashing; session tokens stored as SHA-256 hashes; `httpOnly`, `SameSite=Lax`,
 `Secure` in production; Origin check on unsafe methods; ownership checks on every trip-scoped
 route (404, not 403, to avoid leaking existence); login throttling; per-user generation and
-refinement quotas; uploads validated by decoding with Pillow, re-encoded, EXIF stripped, random
-file names; secrets only from environment; errors never echo internals.
+refinement quotas; uploads validated by decoding with Pillow, re-encoded, EXIF stripped; with
+`PROXY_SECRET` set the API answers only requests relayed by the web app's proxy, which is also what
+makes the forwarded client IP trustworthy; secrets only from environment; errors never echo internals.
 
 ## 10. Operations
 
-`docker compose up` runs backend + frontend with a named volume for the database and uploads.
+`docker compose up` runs backend + frontend with a named volume for the database. The free hosted
+setup (Vercel web app, Render API, Neon Postgres) is described in the README and `render.yaml`.
 Health checks on both. Structured JSON logs with request ids in production. Backups: SQLite
 `.backup` of the volume, or `pg_dump` for Postgres (see README).

@@ -33,7 +33,7 @@ cp backend/.env.example backend/.env    # choose an AI provider (see below)
 docker compose up --build               # → http://localhost:3000
 ```
 
-Data (SQLite database and photos) lives in the `puja-data` volume.
+Data (the SQLite database, journal photos included) lives in the `puja-data` volume.
 
 ## Quick start (manual)
 
@@ -86,16 +86,45 @@ cd frontend && npm run lint && npx tsc --noEmit && npm test -- --run && npm run 
 CI (`.github/workflows/ci.yml`) runs all of the above except the live eval, plus `pip-audit` and
 `npm audit`. Results and known issues: `TESTING_REPORT.md`.
 
+## Deploy for free (Vercel + Render + Neon)
+
+The web app runs on Vercel, the API on Render's free plan and the database on Neon's free Postgres.
+Journal photos are stored in the database, so nothing needs a disk.
+
+1. **Database (Neon).** Create a project at [neon.tech](https://neon.tech) and copy its *direct*
+   (not pooled) connection string, `postgresql://…/neondb?sslmode=require`. The API creates the
+   tables when it first starts.
+2. **AI key.** A free key from Google AI Studio (Gemini) or Groq; see the table above.
+3. **API (Render).** *New → Blueprint*, pick this repo; `render.yaml` describes the service. Fill in
+   `DATABASE_URL` (step 1), `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, and
+   `HTTP_USER_AGENT="PUJA-Travels/1.0 (contact: you@example.com)"`. Leave `ALLOWED_ORIGINS` for
+   step 5. Render generates `PROXY_SECRET`: copy it from the service's *Environment* tab.
+4. **Web app (Vercel).** Import the repo with **Root Directory `frontend`** (Next.js preset, default
+   build command, which also copies the Cesium assets). Environment variables:
+   - `BACKEND_URL`: the Render URL, e.g. `https://puja-api.onrender.com`
+   - `PROXY_SECRET`: the value from step 3. The API refuses requests that don't carry it.
+   - `TRUSTED_IP_HEADER=x-real-ip`: Vercel sets it to the visitor's IP, used for login throttling
+   - optional: `NEXT_PUBLIC_CESIUM_ION_TOKEN` (aerial imagery, terrain and 3D buildings on the
+     globes), `NEXT_PUBLIC_FEATURED_SHARE_ID`
+5. **Connect them.** Set Render's `ALLOWED_ORIGINS` to the Vercel URL (comma-separate several, e.g.
+   with a custom domain). Preview deployments have other URLs, so writes from them are refused.
+
+**Free-tier limits.** The API sleeps after 15 idle minutes and takes about a minute to wake; the
+proxy waits up to 120 s, so the first request after a quiet spell is slow, not broken. Photos over
+4 MB are shrunk in the browser because Vercel caps request bodies at 4.5 MB.
+
 ## Deployment notes
 
 - Run one backend process (generation jobs run in-process; restart-interrupted jobs are marked
-  failed and can be retried). Only the frontend should be publicly reachable.
+  failed and can be retried). Only the frontend should be publicly reachable: set `PROXY_SECRET` on
+  both sides, or keep the API on a private network.
 - Set `APP_ENV=production`, `ALLOWED_ORIGINS=https://your.domain`, and serve over HTTPS
   (cookies are `Secure` in production; `COOKIE_SECURE=true` in compose).
-- PostgreSQL: set `DATABASE_URL=postgresql+psycopg://…` and add `psycopg[binary]` to the image.
+- PostgreSQL: set `DATABASE_URL` to any `postgres://` or `postgresql://` URL; the psycopg 3 driver
+  is built in. CI runs the whole API test suite on SQLite and on Postgres 17.
 - Health: `GET /api/health` (liveness), `GET /api/health/ready` (database + AI configured).
-- Backups: `sqlite3 /data/puja.db ".backup '/data/backup.db'"` plus the `/data/uploads` folder, or
-  `pg_dump` for Postgres. Restore by stopping the backend and copying the files back.
+- Backups: `sqlite3 /data/puja.db ".backup '/data/backup.db'"`, or `pg_dump` for Postgres (photos
+  are in the database either way). Restore by stopping the backend and loading the backup.
 
 ## Security
 
