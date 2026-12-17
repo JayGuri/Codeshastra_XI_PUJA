@@ -33,7 +33,7 @@ from ..schemas import (
 from . import prompts
 from .geo import Geocoder, GeoUnavailable
 from .guide import fetch_guide
-from .llm import LLM, LLMError
+from .llm import LLM, LLMError, LLMQuotaError
 from .media import picture
 from .weather import daily_weather
 
@@ -179,6 +179,10 @@ class Planner:
         except Exception as exc:
             if isinstance(exc, PlanningError):
                 message = str(exc)
+            elif isinstance(exc, LLMQuotaError):
+                log.warning("generation %s: llm quota: %s", trip_id, exc)
+                message = ("The AI provider's free quota is used up for now. "
+                           "Please try again in a few minutes, or tomorrow if the daily limit was reached.")
             elif isinstance(exc, LLMError):
                 log.warning("generation %s: llm error: %s", trip_id, exc)
                 message = "The AI planner couldn't produce a valid plan. Please try again."

@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_timeout_s: float = 180
     llm_concurrency: int = Field(default=3, ge=1, le=8)
-    llm_max_tokens: int = 4096
+    llm_max_tokens: int = 8192
     llm_temperature: float = 0.4
 
     # Free data sources (override to self-hosted instances if you outgrow the public ones)

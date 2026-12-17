@@ -29,6 +29,10 @@ class LLMError(Exception):
     """The provider could not produce a valid answer."""
 
 
+class LLMQuotaError(LLMError):
+    """The provider refused for rate limit or daily quota (HTTP 429)."""
+
+
 def inline_refs(schema: dict) -> dict:
     """Replace $ref with the referenced definition (some providers reject $defs)."""
     defs = schema.get("$defs", {})
@@ -95,9 +99,13 @@ class LLM:
             except httpx.HTTPStatusError as exc:
                 status = exc.response.status_code
                 if status in (429, 500, 502, 503, 504, 529) and attempt < 2:
-                    await asyncio.sleep(2 * (attempt + 1))
+                    # Honour Retry-After when given; free tiers often need ~a minute.
+                    wait = exc.response.headers.get("retry-after", "")
+                    await asyncio.sleep(min(float(wait), 60) if wait.isdigit() else 10 * (attempt + 1))
                     continue
                 log.warning("llm %s http %s", name, status)
+                if status == 429:
+                    raise LLMQuotaError("provider rate limit or quota reached") from exc
                 raise LLMError(f"provider returned HTTP {status}") from exc
             except (httpx.TimeoutException, httpx.TransportError) as exc:
                 if attempt < 2:
@@ -146,6 +154,9 @@ class LLM:
                              {"role": "user", "content": user}],
                 "response_format": {"type": "json_schema",
                                     "json_schema": {"name": name, "schema": schema}},
+                # Gemini 2.5 counts hidden "thinking" against max_tokens, which can cut the JSON off.
+                **({"reasoning_effort": "none"}
+                   if "generativelanguage" in base and "flash" in self.s.llm_model else {}),
             },
             timeout=self.s.llm_timeout_s,
         )
