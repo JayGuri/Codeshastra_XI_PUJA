@@ -32,7 +32,7 @@ backend/data/
 *.db-journal
 *.db-wal
 *.db-shm
-evals/reports/
+backend/evals/reports/
 
 # OS / editors
 .DS_Store

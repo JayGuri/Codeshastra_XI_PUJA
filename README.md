@@ -1,149 +1,111 @@
-# PUJA Travels - Intelligent Travel Planner
+# PUJA Travels
 
-Demo Video : https://drive.google.com/file/d/1cHbQ5BNTHH79U0i1G24Vf8SRIUbPPVHX/view
+An AI travel planner that you can actually trust with a map and a budget.
 
-PUJA Travels is an innovative travel planning platform that combines immersive 3D visualization with AI-powered itinerary generation. Plan your perfect journey with our interactive globe interface and intelligent chatbot assistant.
+Describe a trip — where from, where to, dates, who's going, interests, pace and a budget (₹ by
+default) — and PUJA Travels builds a day-by-day plan, pins it on a 3D globe and lets you refine it
+by chatting. Every change is a version you can restore. Share a read-only link, publish the plan as
+a **community group trip** others can join, and keep a **journal** of places and photos.
 
-## ✨ Features
+Originally built at the Codeshastra XI hackathon (2025) by Jay Guri, Ayush Patel, Pakshal Jain and
+Udit Sevak; rebuilt into a production-ready app in December 2026 (see `PROJECT_AUDIT.md` for where it
+started and `ARCHITECTURE.md` for how it works now).
 
-- **Interactive 3D Globe Visualization**: Explore destinations with our immersive Cesium-powered globe or Google Earth interface
-- **AI-Powered Travel Assistant**: Generate personalized travel itineraries based on your preferences
-- **Split-View Interface**: Seamlessly interact with both the globe and chatbot in our intuitive split-screen layout
-- **Glass Morphism UI**: Modern, translucent interface with beautiful backdrop blur effects
-- **Responsive Design**: Optimized for both desktop and mobile experiences
-- **Community Trips**: Discover and join group adventures with like-minded travelers
-- **Budget Management**: Set and track your travel budget with smart recommendations
+## Why the AI is more than a chat call
 
-## 🚀 Technologies Used
+| Step | What happens | Done by |
+|---|---|---|
+| Locate | Origin and destination geocoded (OpenStreetMap Nominatim) | code |
+| Research | Real daily weather (Open-Meteo forecast, or the same dates last year) and travel-guide text (Wikivoyage) | code |
+| Outline | Title, per-day themes and areas, lodging, getting there, tips, packing | LLM, schema-constrained |
+| Days | One call per day with that day's weather, the interests, pace, group, a spending guide and the places already used | LLM, schema-constrained |
+| Verify | Every place looked up near the destination (Photon); unfound places are flagged, not pinned | code |
+| Validate | Times sorted and de-overlapped, duplicates dropped, budget totalled per category, warnings raised | code |
+| Refine | The model returns only the days that change; they're re-verified and saved as a new version | LLM + code |
 
-- **Frontend**: Next.js, React, Tailwind CSS
-- **3D Visualization**: Cesium, Google Maps API
-- **UI Components**: Lucide React (icons)
-- **Animation**: Framer Motion
-- **Styling**: Tailwind CSS with custom glass morphism effects
+Model output is validated against Pydantic schemas (one repair retry with the errors) and rendered as
+text, never HTML. Costs are labelled as estimates. `backend/evals` scores plans on measurable criteria.
 
-## 📋 Prerequisites
+## Quick start (Docker)
 
-- Node.js (v14 or higher)
-- npm or yarn
-- Google Maps API key (for Google Earth view)
-- Cesium ion access token (for Cesium globe view)
+```bash
+cp backend/.env.example backend/.env    # choose an AI provider (see below)
+docker compose up --build               # → http://localhost:3000
+```
 
-## 🔧 Installation
+Data (SQLite database and photos) lives in the `puja-data` volume.
 
-1. Clone the repository:
-   \`\`\`bash
-   git clone https://github.com/yourusername/puja-travels.git
-   cd puja-travels
-   \`\`\`
+## Quick start (manual)
 
-2. Install dependencies:
-   \`\`\`bash
-   npm install
-   # or
-   yarn install
-   \`\`\`
+Requirements: Python 3.12+, Node 20.9+.
 
-3. Create a `.env.local` file in the root directory and add your API keys:
-   \`\`\`
-   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_api_key
-   NEXT_PUBLIC_CESIUM_ACCESS_TOKEN=your_cesium_access_token
-   \`\`\`
+```bash
+# backend
+cd backend
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+cp .env.example .env
+uvicorn app.main:app --reload --port 8000             # migrations run at startup; docs at /api/docs
 
-4. Start the development server:
-   \`\`\`bash
-   npm run dev
-   # or
-   yarn dev
-   \`\`\`
+# frontend (new terminal)
+cd frontend
+npm ci
+npm run dev                                           # http://localhost:3000, proxies /api to :8000
+```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser to see the application.
+> The repo may sit in a synced folder (OneDrive/Dropbox); `npm ci` is much slower there.
 
-## 🖥️ Usage
+## Choosing an AI provider
 
-### Planning a Trip
+Set these in `backend/.env` (all options are documented in `backend/.env.example`):
 
-1. On the home page, you'll see our split-view interface with the 3D globe on the left and the travel form on the right.
-2. Fill in your travel details:
-   - Starting city and destination
-   - Travel dates
-   - Number of travelers
-   - Budget
-   - Travel interests
-   - Relationship type (solo, couple, family, group)
-   - Travel class (budget, economy, luxury)
-3. Click "Create Itinerary" to generate your personalized travel plan.
-4. The chatbot will display your itinerary and switch to chat mode, where you can refine your plan through conversation.
+| Provider | Settings |
+|---|---|
+| Anthropic Claude | `LLM_PROVIDER=anthropic` `LLM_MODEL=claude-sonnet-5-5` `LLM_API_KEY=…` |
+| Google Gemini | `LLM_PROVIDER=openai` `LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai` `LLM_MODEL=<current Gemini model>` `LLM_API_KEY=…` |
+| OpenAI / Groq / OpenRouter | `LLM_PROVIDER=openai` with that service's base URL, model and key |
+| Local, free (Ollama) | `ollama pull qwen2.5:3b`, then `LLM_PROVIDER=openai` `LLM_BASE_URL=http://127.0.0.1:11434/v1` `LLM_MODEL=qwen2.5:3b` `LLM_CONCURRENCY=1` |
 
-### Exploring the Globe
+With no provider configured the app still runs; planning endpoints return a clear 503 and the UI
+explains how to set one up. A small local model works end to end but plans noticeably worse than a
+hosted model (see `TESTING_REPORT.md`). For hosted providers raise `LLM_CONCURRENCY` to 3.
 
-- Use the "Globe Type" selector to switch between Cesium and Google Earth views.
-- Navigate the globe using mouse controls:
-  - Left-click + drag: Rotate the globe
-  - Right-click + drag: Pan the view
-  - Scroll wheel: Zoom in/out
-- Click on markers to view information about destinations.
+**Data sources.** Nominatim and Wikimedia require an identifying User-Agent with contact details:
+set `HTTP_USER_AGENT="PUJA-Travels/1.0 (contact: you@example.com)"`. Without it Wikivoyage may refuse
+requests; planning still works and the plan says the guide was unavailable. For heavy use, point
+`PHOTON_URL` / `NOMINATIM_URL` at self-hosted instances.
 
-### Community Features
+## Testing
 
-- Visit the Community page to discover group trips.
-- Filter trips by transport type, budget, age group, and price range.
-- Join existing trips or create your own to share with the community.
+```bash
+cd backend && pytest -q && ruff check .          # API, pipeline (fake LLM), wire formats, migrations
+python -m evals.run                               # live quality eval with the configured LLM
+cd frontend && npm run lint && npx tsc --noEmit && npm test -- --run && npm run build
+```
 
-## 📁 Project Structure
+CI (`.github/workflows/ci.yml`) runs all of the above except the live eval, plus `pip-audit` and
+`npm audit`. Results and known issues: `TESTING_REPORT.md`.
 
-\`\`\`
-puja-travels/
-├── app/                  # Next.js app directory
-│   ├── about/            # About page
-│   ├── community/        # Community page
-│   ├── globals.css       # Global styles
-│   ├── layout.jsx        # Root layout
-│   └── page.jsx          # Home page
-├── components/           # React components
-│   ├── AuroraBackground.jsx  # Background effect component
-│   ├── Card.jsx          # Destination card component
-│   ├── ChatBot.jsx       # AI chatbot component
-│   ├── CesiumGlobe.jsx   # Cesium globe component
-│   ├── FilterSidebar.jsx # Community filters component
-│   ├── GoogleEarthGlobe.jsx # Google Earth component
-│   ├── Logo.js           # Logo component
-│   ├── Navbar.jsx        # Navigation component
-│   └── RouteFinder.jsx   # Route planning component
-├── lib/                  # Utility functions and helpers
-│   └── utils.js          # Utility functions
-├── public/               # Static assets
-│   └── images/           # Image assets
-└── utils/                # Additional utilities
-    └── routingService.js # Routing service utility
-\`\`\`
+## Deployment notes
 
-## 🤝 Contributing
+- Run one backend process (generation jobs run in-process; restart-interrupted jobs are marked
+  failed and can be retried). Only the frontend should be publicly reachable.
+- Set `APP_ENV=production`, `ALLOWED_ORIGINS=https://your.domain`, and serve over HTTPS
+  (cookies are `Secure` in production; `COOKIE_SECURE=true` in compose).
+- PostgreSQL: set `DATABASE_URL=postgresql+psycopg://…` and add `psycopg[binary]` to the image.
+- Health: `GET /api/health` (liveness), `GET /api/health/ready` (database + AI configured).
+- Backups: `sqlite3 /data/puja.db ".backup '/data/backup.db'"` plus the `/data/uploads` folder, or
+  `pg_dump` for Postgres. Restore by stopping the backend and copying the files back.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+## Security
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+Session cookies (`httpOnly`, `SameSite=Lax`, hashed tokens, argon2id passwords), Origin checks on
+writes, login throttling, per-user daily AI quotas, ownership checks on every trip-scoped route,
+uploads decoded and re-encoded with metadata stripped. **The original hackathon code committed a
+Cesium ion token and a Google Maps API key; both remain in git history and must be revoked by their
+owner.** The rebuilt app needs neither.
 
-## 📄 License
+## Credits
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🙏 Acknowledgements
-
-- [Cesium](https://cesium.com/) for the 3D globe visualization
-- [Google Maps Platform](https://developers.google.com/maps) for the Google Earth integration
-- [Next.js](https://nextjs.org/) for the React framework
-- [Tailwind CSS](https://tailwindcss.com/) for styling
-- [Lucide React](https://lucide.dev/) for the beautiful icons
-- [Framer Motion](https://www.framer.com/motion/) for animations
-
----
-
-Built with ❤️ by Jay Guri , Ayush Patel , Pakshal Jain and Udit Sevak
-\`\`\`
-
-
+Map data © OpenStreetMap contributors (ODbL) · tiles by OpenFreeMap · weather by Open-Meteo
+(CC BY 4.0) · guide text from Wikivoyage (CC BY-SA 4.0). MIT licensed — see `LICENSE`.

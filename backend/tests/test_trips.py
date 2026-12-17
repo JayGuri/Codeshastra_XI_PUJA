@@ -9,11 +9,14 @@ def test_generation_produces_verified_budgeted_itinerary(ready_trip, fake_llm):
     assert len(itin["days"]) == 3
     day = itin["days"][0]
     # sorted by time, ids assigned
-    assert [i["start_time"] for i in day["items"]] == ["09:00", "13:00", "15:00"]
-    fort, _, mystery = day["items"]
+    assert [i["start_time"] for i in day["items"]] == ["09:00", "13:00", "15:00", "19:00"]  # same-day dup dropped
+    fort, _, mystery, flaky = day["items"]
+    assert flaky["unchecked"] and not flaky["verified"]
+    assert any("map service was unavailable, so 3 places" in w for w in itin["warnings"])
+    assert any(w.startswith("Visited on more than one day: Amber Fort") for w in itin["warnings"])
     assert fort["verified"] and fort["location"]
     assert not mystery["verified"] and mystery["location"] is None
-    assert any("could not be found" in w for w in itin["warnings"])
+    assert any(w.startswith("3 places could not be found") for w in itin["warnings"])
     b = itin["budget"]
     # food 500*2*3 + sights 1000*2*3 + train 2000*2 + hotel 5000*2 nights
     assert b["breakdown"] == {"transport": 4000, "lodging": 10000, "food": 3000, "activities": 6000, "other": 0}
@@ -21,6 +24,8 @@ def test_generation_produces_verified_budgeted_itinerary(ready_trip, fake_llm):
     # personalisation reaches the prompt (the original ignored interests)
     outline_prompt = next(u for n, u in fake_llm.calls if n == "outline")
     assert "Culture & history" in outline_prompt and "vegetarian" in outline_prompt
+    day3 = [u for n, u in fake_llm.calls if n == "day_plan"][2]
+    assert "do NOT include them again: Amber Fort, Imaginary Palace." in day3
     assert t["progress"]["stage"] == "done"
 
 

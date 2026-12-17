@@ -1,0 +1,17 @@
+[
+  {"name": "jaipur-couple-culture", "origin": "Mumbai", "destination": "Jaipur", "days": 3, "travelers": 2,
+   "group_type": "couple", "budget_tier": "comfort", "budget": 40000, "currency": "INR",
+   "interests": ["Culture & history", "Food & drink"], "notes": "vegetarian", "expect_keywords": ["veg"]},
+  {"name": "goa-friends-tight", "origin": "Pune", "destination": "Goa", "days": 4, "travelers": 4,
+   "group_type": "friends", "budget_tier": "budget", "budget": 30000, "currency": "INR",
+   "interests": ["Beaches", "Nightlife"], "notes": "", "expect_keywords": ["beach"]},
+  {"name": "kyoto-family", "origin": "Delhi", "destination": "Kyoto", "days": 3, "travelers": 4,
+   "group_type": "family", "budget_tier": "comfort", "budget": 450000, "currency": "INR",
+   "interests": ["Culture & history", "Family fun"], "notes": "two kids aged 6 and 9", "expect_keywords": ["temple"]},
+  {"name": "paris-solo-luxury", "origin": "Bengaluru", "destination": "Paris", "days": 2, "travelers": 1,
+   "group_type": "solo", "budget_tier": "luxury", "budget": 2500, "currency": "EUR",
+   "interests": ["Art & museums"], "notes": "uses a wheelchair", "expect_keywords": ["museum"]},
+  {"name": "manali-adventure-1day", "origin": "Delhi", "destination": "Manali", "days": 1, "travelers": 3,
+   "group_type": "friends", "budget_tier": "budget", "budget": 9000, "currency": "INR",
+   "interests": ["Adventure", "Nature & outdoors"], "notes": "", "expect_keywords": []}
+]

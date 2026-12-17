@@ -19,8 +19,12 @@ from ..services.photos import delete_files
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-_per_account = LoginThrottle(max_failures=10, window_s=900)  # keyed by email: IP rotation doesn't help
+# Tight limit per (ip, email), looser per ip, and a high per-email ceiling that stops distributed
+# guessing. Trade-off: an attacker can lock an email out for up to 15 minutes by burning 20
+# attempts; a CAPTCHA after a few failures would remove that, at the cost of a third-party service.
+_per_account = LoginThrottle(max_failures=5, window_s=900)
 _per_ip = LoginThrottle(max_failures=30, window_s=900)
+_per_email = LoginThrottle(max_failures=20, window_s=900)
 
 
 def to_user_out(user: User) -> UserOut:
@@ -47,17 +51,20 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
 def login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
     email = body.email.lower()
     ip = request.client.host if request.client else "unknown"
-    account_key = f"email:{email}"
+    account_key, email_key = f"{ip}|{email}", f"email:{email}"
     _per_account.check(account_key)
     _per_ip.check(ip)
+    _per_email.check(email_key)
 
     user = db.scalar(select(User).where(User.email == email))
     if not verify_password(user.password_hash if user else None, body.password):
         _per_account.fail(account_key)
         _per_ip.fail(ip)
+        _per_email.fail(email_key)
         raise ApiError(401, "invalid_credentials", "Email or password is incorrect")
 
     _per_account.reset(account_key)
+    _per_email.reset(email_key)
     start_session(db, user, response, request.app.state.settings)
     return to_user_out(user)
 

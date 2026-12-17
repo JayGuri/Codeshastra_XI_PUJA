@@ -19,6 +19,10 @@ from ..schemas import LatLng, Place
 log = logging.getLogger("puja.geo")
 
 
+class GeoUnavailable(Exception):
+    """The geocoder could not be reached; the place was not checked (not the same as not found)."""
+
+
 def distance_km(a: LatLng, b: LatLng) -> float:
     la1, lo1, la2, lo2 = map(math.radians, (a.lat, a.lng, b.lat, b.lng))
     h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
@@ -94,7 +98,7 @@ class Geocoder:
                 features = r.json().get("features", [])
             except (httpx.HTTPError, ValueError) as exc:
                 log.warning("photon failed: %s", type(exc).__name__)
-                return None  # transient: not cached
+                raise GeoUnavailable from exc  # transient: not cached
         found = None
         for f in features:
             lng, lat = f["geometry"]["coordinates"][:2]

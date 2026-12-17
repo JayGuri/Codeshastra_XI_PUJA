@@ -31,7 +31,7 @@ from ..schemas import (
     TripRequest,
 )
 from . import prompts
-from .geo import Geocoder
+from .geo import Geocoder, GeoUnavailable
 from .guide import fetch_guide
 from .llm import LLM, LLMError
 from .weather import daily_weather
@@ -58,7 +58,13 @@ def _hhmm(minutes: int) -> str:
 
 def build_items(day_no: int, drafts: list[ItemDraft]) -> list[Item]:
     """Sort by time and push overlapping items later so the schedule is feasible."""
-    ordered = sorted(drafts, key=lambda d: _minutes(d.start_time))
+    seen, unique = set(), []
+    for d in drafts:  # small models repeat places within a day
+        key = d.place_name.strip().lower()
+        if key not in seen:
+            seen.add(key)
+            unique.append(d)
+    ordered = sorted(unique, key=lambda d: _minutes(d.start_time))
     items, cursor = [], 0
     for i, d in enumerate(ordered, 1):
         start = max(_minutes(d.start_time), cursor)
@@ -93,7 +99,21 @@ def compute_budget(req: TripRequest, days: list[Day], lodging: list[Lodging],
 def collect_warnings(itin_days: list[Day], lodging: list[Lodging], budget: BudgetSummary,
                      extra: list[str]) -> list[str]:
     warnings = list(extra)
-    unverified = sum(not i.verified for d in itin_days for i in d.items if i.category != "transport")
+    places = [i for d in itin_days for i in d.items if i.category != "transport"]
+    unverified = sum(not i.verified and i.location is None and not i.unchecked for i in places)
+    unchecked = sum(i.unchecked for i in places)
+    if unchecked:
+        warnings.append(f"The map service was unavailable, so {unchecked} place{'s' if unchecked != 1 else ''} "
+                        "could not be checked.")
+    first_day: dict[str, int] = {}
+    repeats = set()
+    for d in itin_days:
+        for i in d.items:
+            key = i.place_name.strip().lower()
+            if i.category in ("sight", "activity") and first_day.setdefault(key, d.day) != d.day:
+                repeats.add(i.place_name)
+    if repeats:
+        warnings.append(f"Visited on more than one day: {', '.join(sorted(repeats))}. Ask the planner to swap them.")
     if unverified:
         warnings.append(f"{unverified} place{'s' if unverified != 1 else ''} could not be found "
                         "on the map near the destination — double-check before you go.")
@@ -209,13 +229,18 @@ class Planner:
         self._progress(trip_id, "planning_days", f"Planning day 1 of {total}", 0, total)
         slots = asyncio.Semaphore(self.s.llm_concurrency)
 
+        used: list[str] = []  # with concurrency 1 each day sees every earlier day's places
+
         async def plan_day(n: int) -> DayDraft:
             nonlocal done
             date_n = req.start_date + timedelta(days=n - 1)
             async with slots:
                 draft = await self.llm.json(prompts.SYSTEM, prompts.day(
-                    req, dest.country, plan, n, weather.get(date_n), guide_text, daily_spend),
+                    req, dest.country, plan, n, weather.get(date_n), guide_text, daily_spend, list(used)),
                     DayDraft, "day_plan")
+                for i in draft.items:
+                    if i.category in ("sight", "activity") and i.place_name.lower() not in map(str.lower, used):
+                        used.append(i.place_name)
             done += 1
             self._progress(trip_id, "planning_days", f"Planned {done} of {total} days", done, total)
             return draft
@@ -253,8 +278,11 @@ class Planner:
         async def check(item: Item) -> Item:
             if item.category == "transport" or item.verified:
                 return item
-            loc = await self.geo.near(item.place_name, dest)
-            return item.model_copy(update={"location": loc, "verified": loc is not None})
+            try:
+                loc = await self.geo.near(item.place_name, dest)
+            except GeoUnavailable:
+                return item.model_copy(update={"unchecked": True})
+            return item.model_copy(update={"location": loc, "verified": loc is not None, "unchecked": False})
 
         out = []
         for d in days:
@@ -264,7 +292,10 @@ class Planner:
 
     async def _verify_lodging(self, plan: OutlineDraft, dest: Place) -> list[Lodging]:
         async def check(ld) -> Lodging:
-            loc = await self.geo.near(ld.name, dest)
+            try:
+                loc = await self.geo.near(ld.name, dest)
+            except GeoUnavailable:
+                loc = None
             return Lodging(**ld.model_dump(), location=loc, verified=loc is not None)
 
         return list(await asyncio.gather(*(check(ld) for ld in plan.lodging)))
@@ -290,7 +321,8 @@ class Planner:
         new_days = await self.verify_days(new_days, itin.destination)
         budget = compute_budget(req, new_days, itin.lodging, itin.getting_there)
         base_notes = [w for w in itin.warnings
-                      if not (w.endswith("double-check before you go.") or "over your budget" in w)]
+                      if not (w.endswith("double-check before you go.") or "over your budget" in w
+                              or w.startswith(("The map service", "Visited on more than one day")))]
         updated = itin.model_copy(update={
             "days": new_days, "budget": budget,
             "warnings": collect_warnings(new_days, itin.lodging, budget, base_notes)})

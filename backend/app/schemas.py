@@ -153,6 +153,7 @@ class Item(BaseModel):
     est_cost_per_person: float
     location: LatLng | None = None
     verified: bool = False
+    unchecked: bool = Field(default=False, description="Map service was unavailable; existence not checked")
 
 
 class Day(BaseModel):
