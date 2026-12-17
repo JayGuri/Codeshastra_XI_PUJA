@@ -67,3 +67,12 @@ def test_health_and_meta(client):
     assert client.get("/api/health/ready").json()["llm_configured"] is True
     meta = client.get("/api/meta").json()
     assert "INR" in meta["currencies"] and meta["limits"]["max_trip_days"] == 14
+
+
+def test_place_lookup_needs_sign_in_and_reports_misses(client):
+    assert client.get("/api/places", params={"q": "Jaipur"}).status_code == 401
+    register(client)
+    r = client.get("/api/places", params={"q": "Jaipur"})
+    assert r.status_code == 200 and r.json()["lat"] == 26.9
+    r = client.get("/api/places", params={"q": "Nowhere Land"})
+    assert r.status_code == 404 and r.json()["error"]["code"] == "place_not_found"

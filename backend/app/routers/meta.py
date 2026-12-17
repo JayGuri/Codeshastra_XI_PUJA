@@ -1,9 +1,12 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..schemas import Limits, MetaOut
+from ..errors import ApiError
+from ..models import User
+from ..schemas import Limits, MetaOut, Place
+from ..security import current_user
 
 router = APIRouter(prefix="/api", tags=["meta"])
 
@@ -41,3 +44,14 @@ def meta(request: Request):
             refinements_per_day=s.refinements_per_day,
         ),
     )
+
+
+@router.get("/places", response_model=Place)
+async def find_place(request: Request, q: str = Query(min_length=2, max_length=120),
+                     _: User = Depends(current_user)):
+    """Locate a city for the planner's globe preview. Cached and rate-limited like trip geocoding;
+    signed-in users only, so it can't be used as an open Nominatim proxy."""
+    place = await request.app.state.geo.city(q)
+    if place is None:
+        raise ApiError(404, "place_not_found", "We couldn't find that place on the map.")
+    return place
