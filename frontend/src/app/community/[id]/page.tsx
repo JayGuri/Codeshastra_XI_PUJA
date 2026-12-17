@@ -12,11 +12,27 @@ import { Alert, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Loading
 import { api, ApiError, errorMessage, type ListingDetail, type TripOut } from "@/lib/api";
 import { dateRange, money, plural } from "@/lib/format";
 import { useMe } from "@/lib/hooks";
+import { isResourceId } from "@/lib/resource-id";
 
 export default function ListingPage() {
   const { id } = useParams<{ id: string }>();
-  const listing = useQuery({ queryKey: ["listing", id], queryFn: () => api<ListingDetail>(`/community/${id}`) });
+  const validId = isResourceId(id);
+  const listing = useQuery({
+    queryKey: ["listing", id],
+    queryFn: () => api<ListingDetail>(`/community/${encodeURIComponent(id)}`),
+    enabled: validId,
+  });
   const [day, setDay] = useState<number | "all">("all");
+
+  if (!validId) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <EmptyState title="Invalid group trip link" action={<ButtonLink href="/community">Browse group trips</ButtonLink>}>
+          This group trip URL isn&apos;t valid.
+        </EmptyState>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -69,28 +85,30 @@ function Seats({ l }: { l: ListingDetail }) {
   const router = useRouter();
   const toast = useToast();
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const listingId = encodeURIComponent(l.id);
+  const tripId = encodeURIComponent(l.trip_id);
   const update = (d: ListingDetail) => {
     qc.setQueryData(["listing", l.id], d);
     qc.invalidateQueries({ queryKey: ["community"] });
   };
   const join = useMutation({
-    mutationFn: () => api<ListingDetail>(`/community/${l.id}/join`, { method: "POST" }),
+    mutationFn: () => api<ListingDetail>(`/community/${listingId}/join`, { method: "POST" }),
     onSuccess: (d) => (update(d), toast("You've joined this trip")),
   });
   const leave = useMutation({
-    mutationFn: () => api<ListingDetail>(`/community/${l.id}/join`, { method: "DELETE" }),
+    mutationFn: () => api<ListingDetail>(`/community/${listingId}/join`, { method: "DELETE" }),
     onSuccess: (d) => (update(d), toast("You've left this trip")),
   });
   const clone = useMutation({
-    mutationFn: () => api<TripOut>(`/community/${l.id}/clone`, { method: "POST" }),
+    mutationFn: () => api<TripOut>(`/community/${listingId}/clone`, { method: "POST" }),
     onSuccess: (t) => {
       qc.invalidateQueries({ queryKey: ["trips"] });
       toast("Copied to your trips");
-      router.push(`/trips/${t.id}`);
+      router.push(`/trips/${encodeURIComponent(t.id)}`);
     },
   });
   const remove = useMutation({
-    mutationFn: () => api(`/community/${l.id}`, { method: "DELETE" }),
+    mutationFn: () => api(`/community/${listingId}`, { method: "DELETE" }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["community"] });
       qc.invalidateQueries({ queryKey: ["trip", l.trip_id] });
@@ -167,7 +185,7 @@ function Seats({ l }: { l: ListingDetail }) {
               <p className="text-sm text-ink-soft">Nobody has joined yet.</p>
             )}
           </div>
-          <ButtonLink variant="secondary" href={`/trips/${l.trip_id}`}>
+          <ButtonLink variant="secondary" href={`/trips/${tripId}`}>
             Open my trip
           </ButtonLink>
           <Button variant="ghost" className="text-crimson" onClick={() => setConfirmRemove(true)}>

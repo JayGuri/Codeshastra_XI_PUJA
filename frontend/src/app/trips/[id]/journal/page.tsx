@@ -8,13 +8,23 @@ import { Dialog } from "@/components/Dialog";
 import { RequireAuth } from "@/components/RequireAuth";
 import { useToast } from "@/components/Toast";
 import { TripMap, type Pin } from "@/components/TripMap";
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, Input, LoadingBlock, Skeleton, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, ErrorState, Input, LoadingBlock, Skeleton, Textarea } from "@/components/ui";
 import { api, ApiError, errorMessage, type Entry, type Photo, type TripOut } from "@/lib/api";
 import { isoDate, longDate } from "@/lib/format";
 import { checkPhoto, PHOTO_TYPES } from "@/lib/validate";
+import { isResourceId } from "@/lib/resource-id";
 
 export default function JournalPage() {
   const { id } = useParams<{ id: string }>();
+  if (!isResourceId(id)) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <EmptyState title="Invalid trip link" action={<ButtonLink href="/trips">Browse trips</ButtonLink>}>
+          This trip URL isn&apos;t valid.
+        </EmptyState>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <RequireAuth>{() => <Journal tripId={id} />}</RequireAuth>
@@ -23,8 +33,9 @@ export default function JournalPage() {
 }
 
 function Journal({ tripId }: { tripId: string }) {
-  const trip = useQuery({ queryKey: ["trip", tripId], queryFn: () => api<TripOut>(`/trips/${tripId}`) });
-  const entries = useQuery({ queryKey: ["journal", tripId], queryFn: () => api<Entry[]>(`/trips/${tripId}/journal`) });
+  const encodedTripId = encodeURIComponent(tripId);
+  const trip = useQuery({ queryKey: ["trip", tripId], queryFn: () => api<TripOut>(`/trips/${encodedTripId}`) });
+  const entries = useQuery({ queryKey: ["journal", tripId], queryFn: () => api<Entry[]>(`/trips/${encodedTripId}/journal`) });
 
   if (trip.isPending) return <LoadingBlock label="Loading journal" />;
   if (trip.isError)
@@ -40,7 +51,7 @@ function Journal({ tripId }: { tripId: string }) {
     <div className="flex flex-col gap-8">
       <title>{`Journal: ${trip.data.title} · PUJA Travels`}</title>
       <div className="flex flex-col gap-1.5 border-b border-rule pb-5">
-        <Link href={`/trips/${tripId}`} className="text-sm font-semibold text-ink-soft hover:text-ink">
+        <Link href={`/trips/${encodedTripId}`} className="text-sm font-semibold text-ink-soft hover:text-ink">
           ← {trip.data.title}
         </Link>
         <h1 className="text-4xl sm:text-5xl">Journal</h1>
@@ -83,7 +94,7 @@ function NewEntry({ tripId }: { tripId: string }) {
   const [errors, setErrors] = useState<Partial<typeof empty>>({});
   const add = useMutation({
     mutationFn: () =>
-      api<Entry>(`/trips/${tripId}/journal`, {
+      api<Entry>(`/trips/${encodeURIComponent(tripId)}/journal`, {
         method: "POST",
         body: { place_name: f.place_name.trim(), note: f.note.trim(), visited_on: f.visited_on || null },
       }),
