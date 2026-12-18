@@ -377,7 +377,7 @@ function Workspace({ trip }: { trip: TripOut }) {
       )}
 
       <Tabs
-        className="no-print sticky top-[4.5rem] z-30 lg:hidden"
+        className="no-print sticky top-[4.9rem] z-30 shadow-[0_10px_24px_-14px_rgb(31_42_44/0.35)] sm:top-[5.4rem] lg:hidden"
         idPrefix="trip"
         label="Trip views"
         value={tab}
