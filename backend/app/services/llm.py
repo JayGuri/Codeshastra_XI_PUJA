@@ -93,16 +93,17 @@ class LLM:
         return [first, *({"kind": "openai", **f} for f in extra)]
 
     async def _call(self, system: str, user: str, schema: dict, name: str) -> dict:
-        providers = self._providers()
+        providers, failures, quota = self._providers(), [], False
         for i, p in enumerate(providers):
-            last = i == len(providers) - 1
             try:
-                return await self._call_one(p, system, user, schema, name, retry=last)
+                return await self._call_one(p, system, user, schema, name,
+                                            retry=i == len(providers) - 1)
             except LLMError as exc:
-                if last:
-                    raise
-                log.warning("llm %s:%s failed (%s); trying the next provider", p["kind"], p["model"], exc)
-        raise LLMError("no provider configured")  # pragma: no cover
+                log.warning("llm %s:%s failed: %s", p["kind"], p["model"], exc)
+                failures.append(f"{p['model']}: {exc}")
+                quota |= isinstance(exc, LLMQuotaError)
+        # Out of quota anywhere is what the user can act on (wait), so it wins the message.
+        raise (LLMQuotaError if quota else LLMError)("; ".join(failures))
 
     async def _call_one(self, p: dict, system, user, schema, name, retry: bool) -> dict:
         """One provider. With `retry`, transient failures are retried with backoff; without it
@@ -124,10 +125,11 @@ class LLM:
                     wait = exc.response.headers.get("retry-after", "")
                     await asyncio.sleep(min(float(wait), 60) if wait.isdigit() else 10 * (attempt + 1))
                     continue
-                log.warning("llm %s %s http %s", label, name, status)
+                detail = exc.response.text[:200].replace("\n", " ")
+                log.warning("llm %s %s http %s: %s", label, name, status, detail)
                 if status == 429:
-                    raise LLMQuotaError("provider rate limit or quota reached") from exc
-                raise LLMError(f"provider returned HTTP {status}") from exc
+                    raise LLMQuotaError("rate limit or quota reached") from exc
+                raise LLMError(f"HTTP {status} {detail}") from exc
             except (httpx.TimeoutException, httpx.TransportError) as exc:
                 if attempt < tries - 1:
                     await asyncio.sleep(2 * (attempt + 1))
@@ -164,23 +166,28 @@ class LLM:
     async def _openai(self, p, system, user, schema, name):
         base = (p["base_url"] or "https://api.openai.com/v1").rstrip("/")
         headers = {"Authorization": f"Bearer {p['api_key']}"} if p["api_key"] else {}
-        r = await self.http.post(
-            f"{base}/chat/completions",
-            headers=headers,
-            json={
-                "model": p["model"],
-                "max_tokens": self.s.llm_max_tokens,
-                "temperature": self.s.llm_temperature,
-                "messages": [{"role": "system", "content": system},
-                             {"role": "user", "content": user}],
-                "response_format": {"type": "json_schema",
-                                    "json_schema": {"name": name, "schema": schema}},
-                # Gemini 2.5 counts hidden "thinking" against max_tokens, which can cut the JSON off.
-                **({"reasoning_effort": "none"}
-                   if "generativelanguage" in base and "flash" in p["model"] else {}),
-            },
-            timeout=self.s.llm_timeout_s,
-        )
+        body = {
+            "model": p["model"],
+            "max_tokens": self.s.llm_max_tokens,
+            "temperature": self.s.llm_temperature,
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": user}],
+            "response_format": {"type": "json_schema",
+                                "json_schema": {"name": name, "schema": schema}},
+            # Gemini 2.5 counts hidden "thinking" against max_tokens, which can cut the JSON off.
+            **({"reasoning_effort": "none"}
+               if "generativelanguage" in base and "flash" in p["model"] else {}),
+        }
+        url, timeout = f"{base}/chat/completions", self.s.llm_timeout_s
+        r = await self.http.post(url, headers=headers, json=body, timeout=timeout)
+        if r.status_code == 400:
+            # Many models (e.g. Groq's llama-3.3) refuse json_schema: ask for plain JSON instead.
+            log.info("llm %s refused json_schema (%s); retrying in JSON mode", p["model"], r.text[:200])
+            body["response_format"] = {"type": "json_object"}
+            body["messages"][0] = {"role": "system", "content": (
+                f"{system}\n\nReply with only a JSON object matching this JSON Schema:\n"
+                f"{json.dumps(schema)}")}
+            r = await self.http.post(url, headers=headers, json=body, timeout=timeout)
         r.raise_for_status()
         body = r.json()
         return _extract_json(body["choices"][0]["message"]["content"]), body.get("usage")

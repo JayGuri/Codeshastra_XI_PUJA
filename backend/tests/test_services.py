@@ -9,7 +9,7 @@ from app.config import Settings
 from app.schemas import DayDraft, LatLng
 from app.services.geo import Geocoder
 from app.services.guide import trim
-from app.services.llm import LLM, LLMError, inline_refs
+from app.services.llm import LLM, LLMError, LLMQuotaError, inline_refs
 from app.services.weather import daily_weather
 
 S = dict(_env_file=None, llm_model="m", llm_api_key="k")
@@ -166,3 +166,33 @@ async def test_llm_falls_back_on_quota(status):
     assert primary.call_count == 1  # no slow retries while a backup is available
     sent = json.loads(backup.calls[0].request.content)
     assert sent["model"] == "llama" and backup.calls[0].request.headers["authorization"] == "Bearer g"
+
+
+@respx.mock
+async def test_llm_falls_back_to_json_mode_when_schema_is_refused():
+    """Groq's llama-3.3 and others answer 400 to response_format json_schema: ask for plain JSON."""
+    good = {"choices": [{"message": {"content": json.dumps({"items": [ITEM, ITEM]})}}]}
+    route = respx.post("https://groq/v1/chat/completions").mock(side_effect=[
+        httpx.Response(400, json={"error": {"message": "This model does not support response format `json_schema`"}}),
+        httpx.Response(200, json=good)])
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="https://groq/v1", **S), http)
+        out = await llm.json("sys", "user", DayDraft, "day_plan")
+    assert len(out.items) == 2
+    retry = json.loads(route.calls[1].request.content)
+    assert retry["response_format"] == {"type": "json_object"}
+    assert '"items"' in retry["messages"][0]["content"]  # the schema moves into the prompt
+
+
+@respx.mock
+async def test_llm_reports_quota_when_backup_also_fails():
+    """Primary out of quota and the backup broken: say quota, and keep each provider's reason."""
+    respx.post("https://gemini/v1/chat/completions").respond(429, json={})
+    respx.post("https://groq/v1/chat/completions").respond(401, json={"error": {"message": "Invalid API Key"}})
+    fallbacks = json.dumps([{"base_url": "https://groq/v1", "model": "llama", "api_key": "g"}])
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="https://gemini/v1",
+                           llm_fallbacks=fallbacks, **S), http)
+        with pytest.raises(LLMQuotaError) as err:
+            await llm.json("sys", "user", DayDraft, "day_plan")
+    assert "Invalid API Key" in str(err.value) and "m:" in str(err.value)

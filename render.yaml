@@ -29,7 +29,7 @@ services:
       - key: LLM_CONCURRENCY
         value: "3"
       - key: LLM_FALLBACKS # optional free backups when the primary is out of quota, e.g.
-        # [{"base_url":"https://api.groq.com/openai/v1","model":"llama-3.3-70b-versatile","api_key":"gsk_..."}]
+        # [{"base_url":"https://api.groq.com/openai/v1","model":"openai/gpt-oss-120b","api_key":"gsk_..."}]
         sync: false
       - key: HTTP_USER_AGENT # optional; must include a URL, e.g. Safarnama/1.0 (https://your-site.vercel.app)
         sync: false
