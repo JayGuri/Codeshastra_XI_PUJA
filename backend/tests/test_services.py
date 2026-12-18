@@ -196,3 +196,27 @@ async def test_llm_reports_quota_when_backup_also_fails():
         with pytest.raises(LLMQuotaError) as err:
             await llm.json("sys", "user", DayDraft, "day_plan")
     assert "Invalid API Key" in str(err.value) and "m:" in str(err.value)
+
+
+@respx.mock
+async def test_bad_key_is_not_retried_in_json_mode():
+    """A 400 for a bad key is not a schema refusal: fail fast instead of sending it twice."""
+    route = respx.post("https://gemini/v1/chat/completions").respond(
+        400, json=[{"error": {"code": 400, "message": "Please pass a valid API key"}}])
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="https://gemini/v1", **S), http)
+        with pytest.raises(LLMError):
+            await llm.json("sys", "user", DayDraft, "day_plan")
+    assert route.call_count == 1
+
+
+@respx.mock
+async def test_gpt_oss_reasons_briefly():
+    """gpt-oss spends thousands of hidden tokens thinking; Groq's free tier allows 8000 a minute."""
+    good = {"choices": [{"message": {"content": json.dumps({"items": [ITEM, ITEM]})}}]}
+    route = respx.post("https://groq/v1/chat/completions").respond(json=good)
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="https://groq/v1",
+                           **{**S, "llm_model": "openai/gpt-oss-120b"}), http)
+        await llm.json("sys", "user", DayDraft, "day_plan")
+    assert json.loads(route.calls[0].request.content)["reasoning_effort"] == "low"

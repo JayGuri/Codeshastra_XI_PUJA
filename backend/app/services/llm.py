@@ -122,8 +122,11 @@ class LLM:
                 status = exc.response.status_code
                 if status in (429, 500, 502, 503, 504, 529) and attempt < tries - 1:
                     # Honour Retry-After when given; free tiers often need ~a minute.
-                    wait = exc.response.headers.get("retry-after", "")
-                    await asyncio.sleep(min(float(wait), 60) if wait.isdigit() else 10 * (attempt + 1))
+                    try:  # Groq sends fractional seconds, e.g. "7.5"
+                        wait = min(float(exc.response.headers.get("retry-after", "")), 60)
+                    except ValueError:
+                        wait = 10 * (attempt + 1)
+                    await asyncio.sleep(wait)
                     continue
                 detail = exc.response.text[:200].replace("\n", " ")
                 log.warning("llm %s %s http %s: %s", label, name, status, detail)
@@ -177,10 +180,12 @@ class LLM:
             # Gemini 2.5 counts hidden "thinking" against max_tokens, which can cut the JSON off.
             **({"reasoning_effort": "none"}
                if "generativelanguage" in base and "flash" in p["model"] else {}),
+            # gpt-oss otherwise spends thousands of tokens thinking; Groq's free tier allows 8000/min.
+            **({"reasoning_effort": "low"} if "gpt-oss" in p["model"] else {}),
         }
         url, timeout = f"{base}/chat/completions", self.s.llm_timeout_s
         r = await self.http.post(url, headers=headers, json=body, timeout=timeout)
-        if r.status_code == 400:
+        if r.status_code == 400 and re.search(r"response.?format|json.?schema", r.text, re.I):
             # Many models (e.g. Groq's llama-3.3) refuse json_schema: ask for plain JSON instead.
             log.info("llm %s refused json_schema (%s); retrying in JSON mode", p["model"], r.text[:200])
             body["response_format"] = {"type": "json_object"}
