@@ -21,6 +21,9 @@ from pydantic import BaseModel, ValidationError
 
 from ..config import Settings
 
+QUOTA_ROUNDS = 3  # ponytail: fixed wait; a daily limit costs ~2 extra minutes before the trip fails
+QUOTA_WAIT_S = 30
+
 log = logging.getLogger("safarnama.llm")
 T = TypeVar("T", bound=BaseModel)
 
@@ -93,15 +96,25 @@ class LLM:
         return [first, *({"kind": "openai", **f} for f in extra)]
 
     async def _call(self, system: str, user: str, schema: dict, name: str) -> dict:
-        providers, failures, quota = self._providers(), [], False
-        for i, p in enumerate(providers):
-            try:
-                return await self._call_one(p, system, user, schema, name,
-                                            retry=i == len(providers) - 1)
-            except LLMError as exc:
-                log.warning("llm %s:%s failed: %s", p["kind"], p["model"], exc)
-                failures.append(f"{p['model']}: {exc}")
-                quota |= isinstance(exc, LLMQuotaError)
+        providers = self._providers()
+        for round_ in range(QUOTA_ROUNDS):
+            failures, quota, all_quota = [], False, True
+            for i, p in enumerate(providers):
+                try:
+                    return await self._call_one(p, system, user, schema, name,
+                                                retry=i == len(providers) - 1)
+                except LLMError as exc:
+                    log.warning("llm %s:%s failed: %s", p["kind"], p["model"], exc)
+                    failures.append(f"{p['model']}: {exc}")
+                    is_quota = isinstance(exc, LLMQuotaError)
+                    quota |= is_quota
+                    all_quota &= is_quota
+            # Every provider rate-limited: free tiers count per minute, so wait the window out and
+            # go round again rather than fail a trip that is half planned.
+            if not all_quota or round_ == QUOTA_ROUNDS - 1:
+                break
+            log.info("llm: every provider rate-limited; waiting %ss", QUOTA_WAIT_S)
+            await asyncio.sleep(QUOTA_WAIT_S)
         # Out of quota anywhere is what the user can act on (wait), so it wins the message.
         raise (LLMQuotaError if quota else LLMError)("; ".join(failures))
 

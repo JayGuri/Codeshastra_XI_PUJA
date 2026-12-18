@@ -220,3 +220,24 @@ async def test_gpt_oss_reasons_briefly():
                            **{**S, "llm_model": "openai/gpt-oss-120b"}), http)
         await llm.json("sys", "user", DayDraft, "day_plan")
     assert json.loads(route.calls[0].request.content)["reasoning_effort"] == "low"
+
+
+@respx.mock
+async def test_llm_waits_out_a_per_minute_limit_on_every_provider(monkeypatch):
+    """Both providers rate-limited: wait and go round again instead of failing the trip."""
+    waits = []
+
+    async def no_sleep(s):
+        waits.append(s)
+    monkeypatch.setattr("app.services.llm.asyncio.sleep", no_sleep)
+    good = {"choices": [{"message": {"content": json.dumps({"items": [ITEM, ITEM]})}}]}
+    primary = respx.post("https://gemini/v1/chat/completions").mock(
+        side_effect=[httpx.Response(429, json={}), httpx.Response(200, json=good)])
+    respx.post("https://groq/v1/chat/completions").respond(429, json={})
+    fallbacks = json.dumps([{"base_url": "https://groq/v1", "model": "llama", "api_key": "g"}])
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="https://gemini/v1",
+                           llm_fallbacks=fallbacks, **S), http)
+        out = await llm.json("sys", "user", DayDraft, "day_plan")
+    assert len(out.items) == 2 and primary.call_count == 2
+    assert 30 in waits
