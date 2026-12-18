@@ -1,4 +1,12 @@
+import base64
+import hashlib
+import logging
+import secrets
+from urllib.parse import urlencode
+
+import httpx
 from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -18,6 +26,7 @@ from ..security import (
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+log = logging.getLogger("puja.auth")
 
 # Tight limit per (ip, email), looser per ip, and a high per-email ceiling that stops distributed
 # guessing. Trade-off: an attacker can lock an email out for up to 15 minutes by burning 20
@@ -95,4 +104,88 @@ def delete_account(
     db.commit()
     response = Response(status_code=204)
     end_session(db, request, response)
+    return response
+
+
+# ── Continue with Google (OAuth 2.0 authorization code + PKCE) ──────────────────
+
+GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"  # noqa: S105 -- an endpoint URL, not a secret
+GOOGLE_USERINFO = "https://openidconnect.googleapis.com/v1/userinfo"
+STATE_COOKIE = "puja_oauth"
+STATE_PATH = "/api/auth/google"
+
+
+def _safe_next(path: str) -> str:
+    """Only same-site paths: no scheme, no //host, no backslash tricks."""
+    return path if path.startswith("/") and not path.startswith("//") and "\\" not in path else "/"
+
+
+def _redirect_uri(request: Request) -> str:
+    return f"{request.app.state.settings.site_url}/api/auth/google/callback"
+
+
+@router.get("/google/start", include_in_schema=False)
+def google_start(request: Request, next: str = "/"):
+    s = request.app.state.settings
+    if not s.google_configured:
+        raise ApiError(404, "not_found", "Google sign-in isn't set up on this server")
+    state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    query = urlencode({
+        "client_id": s.google_client_id, "redirect_uri": _redirect_uri(request), "response_type": "code",
+        "scope": "openid email profile", "state": state, "code_challenge": challenge,
+        "code_challenge_method": "S256", "prompt": "select_account",
+    })
+    response = RedirectResponse(f"{GOOGLE_AUTH}?{query}", status_code=302)
+    # state|verifier|next, readable only by the callback (short-lived, httponly, path-scoped).
+    response.set_cookie(STATE_COOKIE, f"{state}|{verifier}|{_safe_next(next)}", max_age=600, httponly=True,
+                        secure=s.secure_cookies, samesite="lax", path=STATE_PATH)
+    return response
+
+
+@router.get("/google/callback", include_in_schema=False)
+async def google_callback(request: Request, code: str = "", state: str = "", error: str = "",
+                          db: Session = Depends(get_db)):
+    s = request.app.state.settings
+
+    def done(to: str) -> RedirectResponse:
+        r = RedirectResponse(to, status_code=302)
+        r.delete_cookie(STATE_COOKIE, path=STATE_PATH)
+        return r
+
+    parts = request.cookies.get(STATE_COOKIE, "").split("|", 2)
+    if error or not code or len(parts) != 3 or not secrets.compare_digest(parts[0].encode(), state.encode()):
+        return done("/signin?error=google")
+    _, verifier, next_path = parts
+    http: httpx.AsyncClient = request.app.state.http
+    try:
+        token = await http.post(GOOGLE_TOKEN, data={
+            "code": code, "client_id": s.google_client_id, "client_secret": s.google_client_secret,
+            "redirect_uri": _redirect_uri(request), "grant_type": "authorization_code", "code_verifier": verifier,
+        })
+        token.raise_for_status()
+        info = await http.get(GOOGLE_USERINFO, headers={"Authorization": f"Bearer {token.json()['access_token']}"})
+        info.raise_for_status()
+        profile = info.json()
+    except (httpx.HTTPError, KeyError, ValueError) as exc:
+        log.warning("google sign-in failed: %s", exc)
+        return done("/signin?error=google")
+    if not (profile.get("email") and profile.get("email_verified")):
+        return done("/signin?error=google")
+
+    email = profile["email"].lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        # No password: the empty hash never verifies, so this account signs in only through Google.
+        name = (profile.get("name") or email.split("@")[0]).strip()[:60] or "Traveller"
+        user = User(email=email, name=name, password_hash="")
+        db.add(user)
+        try:
+            db.flush()
+        except IntegrityError:  # the same person finished two sign-ins at once
+            db.rollback()
+            user = db.scalar(select(User).where(User.email == email))
+    response = done(_safe_next(next_path))
+    start_session(db, user, response, s)
     return response

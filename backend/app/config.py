@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     # The Next.js proxy adds it, so the API only answers traffic that came through the web app.
     proxy_secret: str = ""
     session_days: int = 30
+    # "Continue with Google" (off until both are set). Create an OAuth client of type "Web application"
+    # in Google Cloud and register <PUBLIC_URL>/api/auth/google/callback as its redirect URI.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    # The web app's public address, for OAuth redirects. Defaults to the first ALLOWED_ORIGINS entry.
+    public_url: str = ""
     cookie_secure: bool | None = None  # default: True in production
     log_json: bool | None = None  # default: True in production
     log_level: str = "INFO"
@@ -97,6 +103,15 @@ class Settings(BaseSettings):
     @property
     def json_logs(self) -> bool:
         return self.is_production if self.log_json is None else self.log_json
+
+    @property
+    def google_configured(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
+    @property
+    def site_url(self) -> str:
+        first = next((o.strip() for o in self.allowed_origins.split(",") if o.strip()), "")
+        return (self.public_url or first).rstrip("/")
 
     @property
     def llm_configured(self) -> bool:

@@ -868,6 +868,11 @@ export interface components {
             llm_provider: string | null;
             /** Llm Model */
             llm_model: string | null;
+            /**
+             * Google Auth
+             * @default false
+             */
+            google_auth: boolean;
             /** Interests */
             interests: string[];
             /** Currencies */

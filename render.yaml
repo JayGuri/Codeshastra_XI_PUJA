@@ -33,3 +33,9 @@ services:
         sync: false
       - key: HTTP_USER_AGENT # optional; must include a URL, e.g. Safarnama/1.0 (https://your-site.vercel.app)
         sync: false
+      - key: PUBLIC_URL # the web app's address, e.g. https://safarnamaai.vercel.app (OAuth redirects)
+        sync: false
+      - key: GOOGLE_CLIENT_ID # optional "Continue with Google": OAuth client of type Web application,
+        sync: false #           redirect URI <PUBLIC_URL>/api/auth/google/callback
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false

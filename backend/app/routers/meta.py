@@ -36,6 +36,7 @@ def meta(request: Request):
         llm_configured=s.llm_configured,
         llm_provider=s.llm_provider or None,
         llm_model=s.llm_model or None,
+        google_auth=s.google_configured,
         interests=INTERESTS,
         currencies=CURRENCIES,
         limits=Limits(

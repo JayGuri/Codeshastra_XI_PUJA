@@ -82,6 +82,7 @@ class MetaOut(BaseModel):
     llm_configured: bool
     llm_provider: str | None
     llm_model: str | None
+    google_auth: bool = False
     interests: list[str]
     currencies: list[str]
     limits: Limits
