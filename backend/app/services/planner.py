@@ -244,7 +244,7 @@ class Planner:
                     req, dest.country, plan, n, weather.get(date_n), guide_text, daily_spend, list(used)),
                     DayDraft, "day_plan")
                 for i in draft.items:
-                    if i.category in ("sight", "activity", "food") and i.place_name.lower() not in map(str.lower, used):
+                    if i.category not in ("transport", "rest") and i.place_name.lower() not in map(str.lower, used):
                         used.append(i.place_name)
             done += 1
             self._progress(trip_id, "planning_days", f"Planned {done} of {total} days", done, total)
