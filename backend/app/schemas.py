@@ -104,7 +104,8 @@ class TripRequest(Strict):
     interests: list[Annotated[str, Field(min_length=2, max_length=40)]] = Field(
         min_length=1, max_length=8
     )
-    notes: str = Field(default="", max_length=500, description="Diet, mobility, must-sees…")
+    notes: str = Field(default="", max_length=1000,
+                       description="Requirements the plan must follow: who is going, diets, likes, dislikes")
 
     @model_validator(mode="after")
     def _dates_in_order(self) -> TripRequest:
