@@ -3,15 +3,23 @@ import { Fraunces, Inter } from "next/font/google";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Providers } from "@/components/Providers";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const display = Fraunces({ subsets: ["latin"], axes: ["opsz", "SOFT"], variable: "--font-fraunces", display: "swap" });
 const sans = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "Safarnama — your trip, told on a living globe", template: "%s · Safarnama" },
-  description:
-    "Describe a trip and watch it unfold on a 3D globe: a day-by-day plan with every place checked on the map, photos, local tips, weather and a budget added up line by line.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Safarnama — free AI trip planner on a 3D globe", template: "%s · Safarnama" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: ["AI trip planner", "travel itinerary", "itinerary generator", "India travel", "trip planner", "travel budget", "3D globe"],
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_IN", title: "Safarnama — your trip, told on a living globe", description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Safarnama — your trip, told on a living globe", description: SITE_DESCRIPTION },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large" } },
+  // Google Search Console → "HTML tag" method: paste only the content="…" value into this env var.
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } : undefined,
 };
 
 export const viewport: Viewport = { themeColor: "#f6f1e9", colorScheme: "light" };

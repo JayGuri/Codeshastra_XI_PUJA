@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Globe } from "@/components/Globe";
 import { ButtonLink } from "@/components/ui";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const STEPS = [
   {
@@ -41,10 +43,24 @@ const PREVIEW = [
   { n: 3, t: "16:00", title: "Lakeside walk to the ghats", cat: "Activity", c: "#c2532f" },
 ];
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: SITE_NAME,
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  applicationCategory: "TravelApplication",
+  operatingSystem: "Any",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+};
+
 export default function Home() {
   const featured = process.env.NEXT_PUBLIC_FEATURED_SHARE_ID;
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
         <div className="flex flex-col gap-7">
           <p className="animate-rise w-fit rounded-full border border-rule bg-card px-3.5 py-1.5 text-sm font-medium text-ink-soft">

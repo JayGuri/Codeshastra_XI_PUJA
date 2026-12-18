@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui";
 
-export const metadata: Metadata = { title: "About" };
+export const metadata: Metadata = {
+  title: "About",
+  description: "How Safarnama plans trips: real places checked on the map, live weather, Wikivoyage guides and budgets that add up. Built at Codeshastra XI.",
+  alternates: { canonical: "/about" },
+};
 
 const TEAM = ["Jay Guri", "Ayush Patel", "Pakshal Jain", "Udit Sevak"];
 
