@@ -12,6 +12,7 @@ from ..security import (
     current_user,
     end_session,
     hash_password,
+    optional_user,
     start_session,
     verify_password,
 )
@@ -78,6 +79,12 @@ def logout(request: Request, db: Session = Depends(get_db)) -> Response:
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(current_user)):
     return to_user_out(user)
+
+
+@router.get("/session", response_model=UserOut | None)
+def session(user: User | None = Depends(optional_user)):
+    """The signed-in user, or null: unlike /me, signed-out visitors get 200, not a 401 console error."""
+    return to_user_out(user) if user else None
 
 
 @router.delete("/me", status_code=204)

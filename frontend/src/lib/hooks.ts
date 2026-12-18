@@ -1,17 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { api, ApiError, type Meta, type Place, type User } from "./api";
+import { useSyncExternalStore } from "react";
+import { api, type Meta, type Place, type User } from "./api";
 
 /** The signed-in user, or null when signed out. */
 export function useMe() {
   return useQuery({
     queryKey: ["me"],
-    queryFn: () =>
-      api<User>("/auth/me").catch((e) => {
-        if (e instanceof ApiError && e.status === 401) return null;
-        throw e;
-      }),
+    // /auth/session answers 200 with null when signed out (no 401 in every visitor's console).
+    queryFn: () => api<User | null>("/auth/session"),
     staleTime: 60_000,
   });
 }
@@ -30,4 +28,17 @@ export function usePlace(name: string) {
 
 export function useMeta() {
   return useQuery({ queryKey: ["meta"], queryFn: () => api<Meta>("/meta"), staleTime: 5 * 60_000 });
+}
+
+/** Whether a CSS media query matches; false during server rendering. */
+export function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    (onChange) => {
+      const m = window.matchMedia(query);
+      m.addEventListener("change", onChange);
+      return () => m.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
 }

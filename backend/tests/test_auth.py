@@ -95,3 +95,11 @@ def test_hosted_postgres_urls_use_psycopg():
 
     url = Settings(database_url="postgres://u:p%40ss@db.example/app?sslmode=require", _env_file=None).database_url
     assert url == "postgresql+psycopg://u:p%40ss@db.example/app?sslmode=require"
+
+
+def test_session_answers_signed_out_visitors_without_an_error(client):
+    """The web app checks this on every page; a 401 there shows as a console error for every visitor."""
+    r = client.get("/api/auth/session")
+    assert r.status_code == 200 and r.json() is None
+    register(client)
+    assert client.get("/api/auth/session").json()["email"]

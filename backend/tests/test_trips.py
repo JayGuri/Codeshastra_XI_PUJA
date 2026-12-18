@@ -25,7 +25,8 @@ def test_generation_produces_verified_budgeted_itinerary(ready_trip, fake_llm):
     outline_prompt = next(u for n, u in fake_llm.calls if n == "outline")
     assert "Culture & history" in outline_prompt and "vegetarian" in outline_prompt
     day3 = [u for n, u in fake_llm.calls if n == "day_plan"][2]
-    assert "do NOT include them again: Real Cafe, Amber Fort, Imaginary Palace, Flaky Bazaar." in day3  # restaurants, shops too
+    # restaurants and shops count as used too
+    assert "do NOT include them again: Real Cafe, Amber Fort, Imaginary Palace, Flaky Bazaar." in day3
     assert t["progress"]["stage"] == "done"
 
 
