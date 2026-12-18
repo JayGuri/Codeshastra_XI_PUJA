@@ -1,6 +1,7 @@
 "use client";
 
 import type { BoundingSphere, Cartesian2, Cartesian3, Entity, Viewer } from "cesium";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createGlobe, hasWebGL, loadCesium, reducedMotion, type Cesium } from "@/lib/cesium";
 import { greatCircle } from "@/lib/geo";
@@ -31,6 +32,18 @@ type Picked = { key: string; point: GlobePoint };
  * orbit to the route, then down to the stops. `focus` highlights a stop and flies to it; `onSelect` reports clicks.
  * Decorative when `label` is omitted; `spin` turns the globe slowly while there is nothing to show.
  */
+/** Resolves on the visitor's first scroll, pointer move, tap or key press. */
+function firstInteraction(): Promise<void> {
+  return new Promise((resolve) => {
+    const events = ["pointermove", "pointerdown", "touchstart", "wheel", "scroll", "keydown"] as const;
+    const go = () => {
+      for (const e of events) window.removeEventListener(e, go);
+      resolve();
+    };
+    for (const e of events) window.addEventListener(e, go, { passive: true });
+  });
+}
+
 export function Globe({
   scene = EMPTY_SCENE,
   label,
@@ -40,6 +53,8 @@ export function Globe({
   altitude,
   focus = null,
   onSelect,
+  defer = false,
+  poster,
 }: {
   scene?: GlobeScene;
   label?: string;
@@ -50,6 +65,11 @@ export function Globe({
   altitude?: number;
   focus?: string | null;
   onSelect?: (stopId: string | null) => void;
+  /** Load the 3D engine only after the visitor first scrolls, moves the pointer, taps or types.
+   *  Cesium costs seconds of main-thread time on phones; a page that only decorates with it shouldn't pay that up front. */
+  defer?: boolean;
+  /** A still of the globe shown until the live one is ready (and instead of it when WebGL is missing). */
+  poster?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const globe = useRef<{ C: Cesium; viewer: Viewer } | null>(null);
@@ -68,12 +88,15 @@ export function Globe({
   useEffect(() => {
     let cancelled = false;
     let dispose = () => {};
-    Promise.resolve()
+    (defer ? firstInteraction() : Promise.resolve())
+      .then(() => (cancelled ? Promise.reject(new Error("cancelled")) : undefined))
       .then(() => (hasWebGL() ? loadCesium() : Promise.reject(new Error("nowebgl"))))
       .then((C) => {
         if (cancelled || !box.current) return;
         const made = createGlobe(C, box.current, interactive, altitude);
         const { viewer } = made;
+        // A decorative globe is aria-hidden, so its canvas mustn't be reachable with Tab either.
+        if (!interactive) viewer.canvas.tabIndex = -1;
         globe.current = { C, viewer };
         let handler: { destroy(): void } | null = null;
         if (interactive) {
@@ -105,7 +128,7 @@ export function Globe({
       globe.current = null;
       lastRoute.current = { current: "" };
     };
-  }, [interactive, altitude]);
+  }, [interactive, altitude, defer]);
 
   useEffect(() => {
     const g = globe.current;
@@ -153,7 +176,19 @@ export function Globe({
     };
   }, [status, spin, empty]);
 
+  const still = poster ? (
+    <Image
+      src={poster}
+      alt=""
+      fill
+      priority
+      sizes="(min-width: 1024px) 520px, 92vw"
+      className={cx("pointer-events-none object-contain transition-opacity duration-700", status === "ready" ? "opacity-0" : "opacity-100")}
+    />
+  ) : null;
+
   if (status === "nowebgl" || status === "error") {
+    if (!label && still) return <div aria-hidden="true" className={cx("relative", className)}>{still}</div>;
     if (!label) return <div aria-hidden="true" className={cx("globe-fallback", className)} />;
     return (
       <div className={cx("graticule grid place-items-center rounded-[var(--radius-card)] border border-dashed border-ink/15 p-6 text-center", className)}>
@@ -172,8 +207,9 @@ export function Globe({
     <div
       className={cx("relative overflow-hidden", label && "rounded-[var(--radius-card)] border border-rule bg-[radial-gradient(circle_at_50%_42%,#fffdf9_0%,#f3ece1_55%,#e9dfcf_100%)] shadow-lift", className)}
     >
+      {still}
       <div ref={box} className="globe absolute inset-0" {...(label ? { role: "region", "aria-label": label } : { "aria-hidden": true })} />
-      {status === "loading" && (
+      {status === "loading" && !poster && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center" aria-live="polite">
           <div className="globe-loader" />
           {label && <span className="sr-only">Loading globe…</span>}

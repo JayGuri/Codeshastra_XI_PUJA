@@ -91,7 +91,7 @@ export default function Home() {
           )}
         </div>
         <div className="animate-rise relative aspect-square [animation-delay:200ms]">
-          <Globe spin interactive={false} altitude={10_500_000} className="h-full w-full" />
+          <Globe spin defer poster="/images/globe-poster.png" interactive={false} altitude={10_500_000} className="h-full w-full" />
         </div>
       </section>
 

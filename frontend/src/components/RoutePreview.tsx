@@ -21,7 +21,7 @@ export function RoutePreview({ origin, destination, className }: { origin: strin
   if (finding.length) caption = `Finding ${finding.join(" and ")} on the map…`;
   return (
     <aside className={cx("flex flex-col gap-3", className)}>
-      <Globe scene={{ origin: from, destination: to, stops: [], routes: [], pins: [] }} label="Route preview" spin altitude={12_000_000} className="h-80 min-h-0 flex-1 sm:h-[26rem]" />
+      <Globe scene={{ origin: from, destination: to, stops: [], routes: [], pins: [] }} label="Route preview" spin defer altitude={12_000_000} className="h-80 min-h-0 flex-1 sm:h-[26rem]" />
       <p className="text-sm text-ink-faint" aria-live="polite">
         {caption}
         {missing.length > 0 && ` We couldn't find ${missing.map((m) => `"${m}"`).join(" or ")} on the map; check the spelling. The planner looks it up again when it builds your trip.`}

@@ -8,7 +8,7 @@ import { PlannerForm } from "@/components/PlannerForm";
 import { RoutePreview } from "@/components/RoutePreview";
 import { Alert, Button, PageHeader } from "@/components/ui";
 import { api, ApiError, type TripOut, type TripRequest } from "@/lib/api";
-import { useMe, useMeta } from "@/lib/hooks";
+import { useMe, useMediaQuery, useMeta } from "@/lib/hooks";
 import type { PlanForm } from "@/lib/validate";
 
 const DRAFT = "safarnama:plan-draft";
@@ -47,6 +47,8 @@ export default function PlanPage() {
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();
+  // The globe preview sits beside the form only on large screens; smaller ones never load the 3D engine.
+  const wide = useMediaQuery("(min-width: 1024px)");
   // Server render has no draft; the browser's is applied right after hydration (form remounts via key).
   const rawDraft = useSyncExternalStore(noSubscribe, readDraft, () => null);
   const initial = useMemo(() => parseDraft(rawDraft), [rawDraft]);
@@ -115,7 +117,7 @@ export default function PlanPage() {
             onPlaceCommit={(field, value) => setNames((n) => ({ ...n, [field]: value }))}
           />
         </div>
-        <RoutePreview origin={names.origin || initial?.origin || ""} destination={names.destination || initial?.destination || ""} className="hidden lg:sticky lg:flex lg:top-24 lg:h-[calc(100dvh-8rem)]" />
+        {wide && <RoutePreview origin={names.origin || initial?.origin || ""} destination={names.destination || initial?.destination || ""} className="hidden lg:sticky lg:flex lg:top-24 lg:h-[calc(100dvh-8rem)]" />}
       </div>
     </div>
   );
