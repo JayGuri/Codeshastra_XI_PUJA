@@ -50,7 +50,6 @@ const TIER: Record<string, string> = {
 export default function CommunityPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <title>Community trips · Safarnama</title>
       <Suspense fallback={<LoadingBlock />}>
         <Community />
       </Suspense>
@@ -225,6 +224,9 @@ function FilterForm({
 }) {
   const [f, setF] = useState(initial);
   const [error, setError] = useState("");
+  // Phones see search plus a toggle; the other filters stay open on large screens.
+  const active = FILTERS.filter((k) => k !== "q" && initial[k]?.trim()).length;
+  const [more, setMore] = useState(active > 0);
   const set =
     (k: keyof Filters) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -257,6 +259,19 @@ function FilterForm({
         placeholder="Destination or title"
         maxLength={80}
       />
+      <button
+        type="button"
+        aria-expanded={more}
+        aria-controls="more-filters"
+        onClick={() => setMore((m) => !m)}
+        className="-mt-1 flex items-center justify-between text-sm font-semibold text-ink-soft hover:text-ink lg:hidden"
+      >
+        {more ? "Fewer filters" : `More filters${active ? ` (${active} on)` : ""}`}
+        <span aria-hidden="true" className={more ? "rotate-180 transition-transform" : "transition-transform"}>
+          ▾
+        </span>
+      </button>
+      <div id="more-filters" className={more ? "flex flex-col gap-4" : "hidden flex-col gap-4 lg:flex"}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
         <Select label="Group" value={f.group_type} onChange={set("group_type")}>
           <option value="">Any</option>
@@ -315,6 +330,7 @@ function FilterForm({
           </p>
         )}
       </fieldset>
+      </div>
       <div className="flex gap-2">
         <Button type="submit" className="flex-1">
           Apply filters

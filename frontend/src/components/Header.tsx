@@ -50,6 +50,7 @@ export function Header() {
   const me = useMe();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(path);
+  const scrolled = useScrolled();
   // Close the mobile menu when the route changes.
   if (openedAt !== path) {
     setOpenedAt(path);
@@ -59,76 +60,143 @@ export function Header() {
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-ink/[0.06] bg-paper/70 backdrop-saturate-150">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="no-print sticky top-0 z-40 px-3 pt-3 sm:px-5">
+      <div
+        className={cx(
+          "mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border pr-2 pl-4 transition-[background-color,box-shadow,border-color] duration-300 sm:h-16 sm:pl-5",
+          scrolled || menuOpen
+            ? "border-ink/[0.08] bg-paper/85 shadow-[0_10px_30px_-12px_rgb(31_42_44/0.25)] backdrop-blur-xl backdrop-saturate-150"
+            : "border-transparent bg-transparent",
+        )}
+      >
         <Wordmark />
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-          {links.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={active(n.href) ? "page" : undefined}
-              className={cx(
-                "rounded-md px-3 py-2 text-[0.95rem] font-medium text-ink-soft hover:text-ink",
-                active(n.href) && "text-ink underline decoration-vermilion decoration-2 underline-offset-[6px]",
-              )}
-            >
-              {n.label}
-            </Link>
-          ))}
-        </nav>
+        <SlidingNav links={links} active={active} />
         <div className="flex items-center gap-2">
           {me.data ? (
             <AccountMenu name={me.data.name} email={me.data.email} />
           ) : me.data === null ? (
             <>
-              <Link href="/signin" className="hidden rounded-md px-3 py-2 font-medium text-ink-soft hover:text-ink sm:block">
+              <Link href="/signin" className="hidden rounded-full px-3 py-2 text-[0.95rem] font-medium text-ink-soft transition-colors hover:text-ink sm:block">
                 Sign in
               </Link>
-              <ButtonLink href="/signup" size="sm">
+              <ButtonLink href="/signup" size="sm" className="rounded-full!">
                 Sign up
               </ButtonLink>
             </>
           ) : null}
+          {!active("/plan") && (
+            <ButtonLink href="/plan" size="sm" variant="accent" className="rounded-full! max-lg:hidden!">
+              Plan a trip
+            </ButtonLink>
+          )}
           <button
             type="button"
-            className="grid size-10 place-items-center rounded-md border border-ink/20 md:hidden"
+            className="grid size-10 place-items-center rounded-full border border-ink/15 bg-card transition-colors hover:border-ink/40 md:hidden"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
-            aria-label="Menu"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
             onClick={() => setMenuOpen((o) => !o)}
           >
-            <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true" stroke="currentColor" strokeWidth="1.8">
-              {menuOpen ? <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" /> : <path d="M3 6h14M3 10h14M3 14h14" strokeLinecap="round" />}
+            <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M3 6h14" className={cx("origin-center transition-transform duration-300", menuOpen && "translate-y-[4px] rotate-45")} />
+              <path d="M3 14h14" className={cx("origin-center transition-transform duration-300", menuOpen && "-translate-y-[4px] -rotate-45")} />
             </svg>
           </button>
         </div>
       </div>
-      {menuOpen && (
-        <nav id="mobile-nav" aria-label="Main" className="border-t border-rule px-4 pb-4 md:hidden">
-          <ul className="flex flex-col">
-            {links.map((n) => (
-              <li key={n.href}>
-                <Link
-                  href={n.href}
-                  aria-current={active(n.href) ? "page" : undefined}
-                  className="flex h-12 items-center border-b border-rule/70 font-medium aria-[current=page]:text-vermilion-deep"
-                >
-                  {n.label}
-                </Link>
-              </li>
-            ))}
-            {me.data === null && (
-              <li>
-                <Link href="/signin" className="flex h-12 items-center font-medium">
-                  Sign in
-                </Link>
-              </li>
-            )}
-          </ul>
-        </nav>
-      )}
+      <nav
+        id="mobile-nav"
+        aria-label="Main"
+        hidden={!menuOpen}
+        className="mx-auto mt-2 max-w-6xl animate-fade-in rounded-[1.5rem] border border-ink/[0.08] bg-paper/95 p-2 shadow-[0_20px_40px_-20px_rgb(31_42_44/0.35)] backdrop-blur-xl md:hidden"
+      >
+        <ul className="flex flex-col">
+          {links.map((n) => (
+            <li key={n.href}>
+              <Link
+                href={n.href}
+                aria-current={active(n.href) ? "page" : undefined}
+                className="flex h-12 items-center justify-between rounded-xl px-4 text-[1.05rem] font-medium transition-colors hover:bg-ink/[0.05] aria-[current=page]:bg-ink aria-[current=page]:text-paper"
+              >
+                {n.label}
+                <span aria-hidden="true" className="text-ink-faint">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {me.data === null && (
+          <div className="mt-2 grid grid-cols-2 gap-2 border-t border-rule px-2 pt-3 pb-1">
+            <ButtonLink href="/signin" variant="secondary" className="rounded-full!">
+              Sign in
+            </ButtonLink>
+            <ButtonLink href="/signup" className="rounded-full!">
+              Sign up
+            </ButtonLink>
+          </div>
+        )}
+      </nav>
     </header>
+  );
+}
+
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  return scrolled;
+}
+
+/** Desktop links with a pill that slides to the hovered link and rests on the current page. */
+function SlidingNav({ links, active }: { links: typeof NAV; active: (href: string) => boolean }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+  const target = hovered ?? links.find((n) => active(n.href))?.href ?? null;
+
+  useEffect(() => {
+    const el = target ? listRef.current?.querySelector<HTMLElement>(`[data-href="${target}"]`) : null;
+    setPill(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+  }, [target, links.length]);
+
+  return (
+    <nav aria-label="Main" className="hidden md:block">
+      <div ref={listRef} onMouseLeave={() => setHovered(null)} className="relative flex items-center gap-0.5 rounded-full border border-ink/[0.07] bg-card/70 p-1">
+        <span
+          aria-hidden="true"
+          className={cx(
+            "absolute top-1 bottom-1 rounded-full bg-ink transition-[left,width,opacity] duration-300 ease-[var(--ease-out-expo)]",
+            pill ? "opacity-100" : "opacity-0",
+          )}
+          style={pill ?? undefined}
+        />
+        {links.map((n) => {
+          const on = target === n.href;
+          return (
+            <Link
+              key={n.href}
+              href={n.href}
+              data-href={n.href}
+              aria-current={active(n.href) ? "page" : undefined}
+              onMouseEnter={() => setHovered(n.href)}
+              onFocus={() => setHovered(n.href)}
+              onBlur={() => setHovered(null)}
+              className={cx(
+                "relative z-10 rounded-full px-4 py-1.5 text-[0.93rem] font-medium transition-colors duration-200",
+                on ? "text-paper" : "text-ink-soft hover:text-ink",
+                // From lg the header has its own "Plan a trip" button (except on /plan itself).
+                n.href === "/plan" && !active("/plan") && "lg:hidden",
+              )}
+            >
+              {n.label}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
