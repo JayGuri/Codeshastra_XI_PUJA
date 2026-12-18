@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ApiError } from "@/lib/api";
 import { ToastProvider } from "./Toast";
 
@@ -23,6 +23,10 @@ export function Providers({ children }: { children: ReactNode }) {
     });
     return qc;
   });
+  // The free API host sleeps when idle; start waking it the moment any page opens, not on first use.
+  useEffect(() => {
+    fetch("/api/health", { cache: "no-store" }).catch(() => {});
+  }, []);
   return (
     <QueryClientProvider client={client}>
       <ToastProvider>{children}</ToastProvider>

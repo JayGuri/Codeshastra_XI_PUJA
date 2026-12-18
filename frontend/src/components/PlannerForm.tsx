@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, type Meta, type TripRequest } from "@/lib/api";
 import { addDays, dateRange, isoDate, money, plural, tripDays } from "@/lib/format";
-import { DEFAULT_LIMITS, emptyForm, STEPS, stepErrors, toRequest, validatePlan, type Errors, type PlanForm } from "@/lib/validate";
+import { DEFAULT_CURRENCIES, DEFAULT_INTERESTS, DEFAULT_LIMITS, emptyForm, NOTES_MAX, STEPS, stepErrors, toRequest, validatePlan, type Errors, type PlanForm } from "@/lib/validate";
 import { Alert, Button, CheckIcon, cx, FieldMessage, Input, Select, Textarea } from "./ui";
 
 const GROUPS = [
@@ -22,21 +22,40 @@ const PACES = [
   { value: "balanced", label: "Balanced", body: "A full day with breaks" },
   { value: "packed", label: "Packed", body: "See as much as possible" },
 ] as const;
+/** One tap adds a common requirement; the planner treats the whole box as rules. */
+const QUICK: [label: string, text: string][] = [
+  ["All guys", "The group is all guys"],
+  ["All girls", "The group is all girls"],
+  ["Mixed group", "The group is mixed men and women"],
+  ["Everyone 21+", "Everyone is 21 or older"],
+  ["With kids", "We are travelling with kids"],
+  ["Veg + non-veg", "Mixed veg and non-veg group: every food stop must have good options for both"],
+  ["Vegetarian only", "Vegetarian food only"],
+  ["No alcohol", "No alcohol or bars"],
+  ["Few museums", "Not into museums, but fine with one in free time"],
+  ["Nightlife first", "Nightlife and clubs are a priority"],
+  ["Late starts", "Slow mornings and late nights"],
+  ["Step-free", "Wheelchair-friendly, step-free places only"],
+]
+const LAST = STEPS.length - 1;
 
 type Props = {
   meta?: Meta;
   submitting: boolean;
   /** The last failed submission; field errors (422) are shown on their fields. */
   serverError?: Error | null;
-  onSubmit: (req: TripRequest) => void;
+  /** Also receives the raw form, so the page can keep it as a draft (e.g. across signing in). */
+  onSubmit: (req: TripRequest, form: PlanForm) => void;
+  /** A saved draft to start from. */
+  initial?: PlanForm;
   /** Called when the From or To field loses focus, so the page can preview the route. */
   onPlaceCommit?: (field: "origin" | "destination", value: string) => void;
   today?: string;
 };
 
-export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCommit, today = isoDate(new Date()) }: Props) {
+export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCommit, initial, today = isoDate(new Date()) }: Props) {
   const limits = meta?.limits ?? DEFAULT_LIMITS;
-  const [f, setF] = useState<PlanForm>(emptyForm);
+  const [f, setF] = useState<PlanForm>(() => initial ?? emptyForm());
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
   const [shownServer, setShownServer] = useState(serverError);
@@ -69,7 +88,7 @@ export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCo
   function next(e: FormEvent) {
     e.preventDefault();
     const all = validatePlan(f, today, limits);
-    if (step < STEPS.length - 1) {
+    if (step < LAST) {
       const errs = stepErrors(step, all);
       setErrors(errs);
       if (Object.keys(errs).length) {
@@ -85,7 +104,7 @@ export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCo
       goTo(bad);
       return;
     }
-    onSubmit(toRequest(f));
+    onSubmit(toRequest(f), f);
   }
 
   function focusFirstError(errs: Errors) {
@@ -98,25 +117,38 @@ export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCo
   const people = Number(f.travelers) || 0;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">
-      <nav aria-label="Planner steps">
-        <ol className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-0">
+    <div className="grid gap-6 lg:grid-cols-[13rem_1fr] lg:gap-8">
+      <div className="flex flex-col gap-2 lg:hidden" aria-hidden="true">
+        <div className="flex items-baseline justify-between text-sm">
+          <span className="font-semibold text-ink">
+            Step {step + 1} of {STEPS.length}
+          </span>
+          {step < LAST && <span className="text-ink-faint">Next: {STEPS[step + 1].title}</span>}
+        </div>
+        <div className="flex gap-1.5">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="shrink-0">
+            <span key={s.title} className={cx("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= step ? "bg-vermilion" : "bg-ink/10")} />
+          ))}
+        </div>
+      </div>
+      <nav aria-label="Planner steps" className="hidden lg:block">
+        <ol className="flex flex-col">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
               <button
                 type="button"
                 onClick={() => i < step && goTo(i)}
                 disabled={i > step}
                 aria-current={i === step ? "step" : undefined}
                 className={cx(
-                  "flex items-center gap-3 rounded-md py-2 pr-3 text-left text-sm font-semibold lg:w-full",
-                  i === step ? "text-ink" : i < step ? "text-ink-soft hover:text-ink" : "text-ink-faint",
+                  "flex w-full items-center gap-3 rounded-md py-2 pr-3 text-left text-sm font-semibold",
+                  i === step ? "text-ink" : i < step ? "cursor-pointer text-ink-soft hover:text-ink" : "text-ink-faint",
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cx(
-                    "grid size-8 shrink-0 place-items-center rounded-full border font-display text-base",
+                    "grid size-8 shrink-0 place-items-center rounded-full border font-display text-base transition-colors duration-300",
                     i === step && "border-vermilion bg-vermilion text-white",
                     i < step && "border-ink bg-ink text-paper",
                     i > step && "border-dashed border-ink/40",
@@ -124,7 +156,7 @@ export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCo
                 >
                   {i < step ? <CheckIcon className="size-4" /> : i + 1}
                 </span>
-                <span className={cx(i !== step && "sr-only sm:not-sr-only")}>
+                <span>
                   {s.title}
                   {i < step && <span className="sr-only"> (done)</span>}
                 </span>
@@ -220,7 +252,7 @@ export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCo
                 }
               />
               <Select label="Currency" name="currency" value={f.currency} onChange={(e) => set("currency", e.target.value)} error={errors.currency}>
-                {(meta?.currencies.length ? meta.currencies : ["INR"]).map((c) => (
+                {(meta?.currencies.length ? meta.currencies : DEFAULT_CURRENCIES).map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -231,42 +263,29 @@ export function PlannerForm({ meta, submitting, serverError, onSubmit, onPlaceCo
           </>
         )}
 
-        {step === 3 && (
-          <>
-            <Interests options={meta?.interests ?? []} value={f.interests} onChange={(v) => set("interests", v)} error={errors.interests} />
-            <Textarea
-              label="Anything we should know?"
-              optional
-              name="notes"
-              value={f.notes}
-              onChange={(e) => set("notes", e.target.value)}
-              error={errors.notes}
-              hint={`Diet, mobility, must-sees, places to avoid. ${500 - f.notes.length} characters left.`}
-              maxLength={500}
-              rows={4}
-            />
-          </>
-        )}
+        {step === 3 && <Interests options={meta?.interests?.length ? meta.interests : DEFAULT_INTERESTS} value={f.interests} onChange={(v) => set("interests", v)} error={errors.interests} />}
 
-        {step === 4 && <Review f={f} days={days} onEdit={goTo} />}
+        {step === 4 && <Requirements value={f.notes} onChange={(v) => set("notes", v)} error={errors.notes} />}
 
-        {step === 4 && serverError && (
+        {step === LAST && <Review f={f} days={days} onEdit={goTo} />}
+
+        {step === LAST && serverError && (
           <Alert title="The plan wasn't started">
             {serverError.message}
             {serverError instanceof ApiError && Object.values(serverError.fields).length > 0 && `: ${Object.values(serverError.fields).join(" ")}`}
           </Alert>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-5">
+        <div className="flex flex-wrap items-center gap-3 border-t border-rule pt-5 max-sm:[&>button]:flex-1">
           {step > 0 && (
             <Button variant="secondary" onClick={() => goTo(step - 1)}>
               Back
             </Button>
           )}
-          <Button type="submit" variant={step === 4 ? "accent" : "primary"} loading={submitting} disabled={step === 4 && meta?.llm_configured === false}>
-            {step === 4 ? "Create my plan" : "Continue"}
+          <Button type="submit" variant={step === LAST ? "accent" : "primary"} loading={submitting} disabled={step === LAST && meta?.llm_configured === false}>
+            {step === LAST ? "Create my plan" : "Continue"}
           </Button>
-          {step === 4 && meta?.llm_configured === false && <p className="text-sm text-ink-soft">Plan generation isn&apos;t set up on this server yet.</p>}
+          {step === LAST && meta?.llm_configured === false && <p className="text-sm text-ink-soft">Plan generation isn&apos;t set up on this server yet.</p>}
         </div>
       </form>
     </div>
@@ -385,6 +404,61 @@ function Interests({ options, value, onChange, error }: { options: string[]; val
   );
 }
 
+function Requirements({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+  const add = (q: string) => {
+    if (value.toLowerCase().includes(q.toLowerCase())) return;
+    const t = value.trimEnd();
+    onChange((t ? `${t}${/[.!?]$/.test(t) ? "" : "."} ` : "") + `${q}.`);
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-[var(--radius-card)] border border-marigold/40 bg-marigold-soft/60 p-4 text-sm text-ink-soft">
+        <p className="font-semibold text-ink">The planner follows these as rules, not suggestions.</p>
+        <p className="mt-1">
+          Say who is going, ages, diets, what to skip and what matters most. Every day, activity and meal is checked against it.
+        </p>
+      </div>
+      <Textarea
+        label="Describe your group and what the plan must respect"
+        optional
+        name="notes"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        error={error}
+        hint={`${NOTES_MAX - value.length} characters left.`}
+        maxLength={NOTES_MAX}
+        rows={7}
+        placeholder="e.g. A beach trip for 6 guys aged 21+. We want nightlife and clubs along with beaches and nature. Not too much into museums, but happy to see one in free time. The group is mixed veg and non-veg, so every food stop should have good options for both."
+      />
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-semibold">Quick add</p>
+        <div className="flex flex-wrap gap-2">
+          {QUICK.map(([label, q]) => {
+            const on = value.toLowerCase().includes(q.toLowerCase());
+            return (
+              <button
+                key={label}
+                type="button"
+                title={q}
+                aria-pressed={on}
+                onClick={() => add(q)}
+                disabled={on}
+                className={cx(
+                  "min-h-10 rounded-full border px-3.5 py-1.5 text-left text-sm font-medium transition-colors duration-150",
+                  on ? "border-ink bg-ink text-paper" : "border-ink/20 bg-card hover:border-ink/60 active:scale-[0.98]",
+                )}
+              >
+                {on ? <CheckIcon className="mr-1 inline size-3.5 align-[-2px]" /> : "+ "}
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Review({ f, days, onEdit }: { f: PlanForm; days: number; onEdit: (step: number) => void }) {
   const row = (label: string, value: ReactNode, step: number) => (
     <div className="flex flex-col gap-1 border-b border-rule py-3 sm:flex-row sm:items-baseline sm:gap-4">
@@ -406,7 +480,7 @@ function Review({ f, days, onEdit }: { f: PlanForm; days: number; onEdit: (step:
       {row("Budget", <span className="tabular">{Number.isFinite(budget) ? money(budget, f.currency) : "—"} total, {f.budget_tier} style</span>, 2)}
       {row("Pace", f.pace, 2)}
       {row("Interests", f.interests.join(", ") || "—", 3)}
-      {row("Notes", f.notes.trim() || "None", 3)}
+      {row("Requirements", f.notes.trim() ? <span className="whitespace-pre-line">{f.notes.trim()}</span> : "None", 4)}
     </dl>
   );
 }

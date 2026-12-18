@@ -20,6 +20,13 @@ export type PlanForm = {
 
 export type Limits = { max_trip_days: number; max_travelers: number; max_days_ahead: number };
 export const DEFAULT_LIMITS: Limits = { max_trip_days: 14, max_travelers: 20, max_days_ahead: 365 };
+export const NOTES_MAX = 1000;
+// Mirrors /api/meta, so the form works before the API answers (a sleeping free-tier host takes ~a minute).
+export const DEFAULT_INTERESTS = [
+  "Culture & history", "Food & drink", "Nature & outdoors", "Adventure", "Beaches", "Nightlife", "Shopping", "Art & museums",
+  "Architecture", "Spirituality", "Wildlife", "Photography", "Wellness", "Local markets", "Festivals", "Family fun",
+];
+export const DEFAULT_CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "SGD", "THB", "JPY", "AUD", "CAD"];
 
 export type Errors = Partial<Record<keyof PlanForm, string>>;
 
@@ -27,7 +34,8 @@ export const STEPS = [
   { title: "Where & when", fields: ["origin", "destination", "start_date", "end_date"] },
   { title: "Who's going", fields: ["group_type", "travelers"] },
   { title: "Budget & style", fields: ["budget_tier", "budget", "currency", "pace"] },
-  { title: "Interests & notes", fields: ["interests", "notes"] },
+  { title: "What you enjoy", fields: ["interests"] },
+  { title: "Your requirements", fields: ["notes"] },
   { title: "Review", fields: [] },
 ] as const satisfies readonly { title: string; fields: readonly (keyof PlanForm)[] }[];
 
@@ -89,7 +97,7 @@ export function validatePlan(f: PlanForm, today: string, limits: Limits = DEFAUL
   else if (f.interests.some((i) => i.trim().length < 2 || i.trim().length > 40))
     e.interests = "Each interest must be 2 to 40 characters.";
 
-  if (f.notes.length > 500) e.notes = `Keep notes under 500 characters (${f.notes.length} now).`;
+  if (f.notes.length > NOTES_MAX) e.notes = `Keep requirements under ${NOTES_MAX} characters (${f.notes.length} now).`;
 
   for (const k of Object.keys(e) as (keyof PlanForm)[]) if (!e[k]) delete e[k];
   return e;
