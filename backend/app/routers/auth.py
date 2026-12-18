@@ -7,13 +7,13 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..errors import ApiError
-from ..models import User
+from ..models import AuthSession, User
 from ..schemas import LoginIn, RegisterIn, UserOut
 from ..security import (
     LoginThrottle,
@@ -186,6 +186,14 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
         except IntegrityError:  # the same person finished two sign-ins at once
             db.rollback()
             user = db.scalar(select(User).where(User.email == email))
+    elif user.password_hash:
+        # Password sign-ups never prove the address, so anyone could have registered this one first
+        # (account pre-hijacking). Google just proved who owns it: they take the account over, and the
+        # password plus every existing session stop working.
+        user.password_hash = ""
+        db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
+        db.commit()
+        log.info("google sign-in took over password account %s", user.id)
     response = done(_safe_next(next_path))
     start_session(db, user, response, s)
     return response

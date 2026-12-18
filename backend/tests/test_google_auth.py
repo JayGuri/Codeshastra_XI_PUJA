@@ -53,14 +53,22 @@ def test_google_sign_in_creates_an_account_and_returns_to_next(google):
 
 
 @respx.mock
-def test_google_sign_in_reuses_an_existing_account_with_that_email(google):
-    register(google, email="ravi@example.com", name="Ravi")
-    google.post("/api/auth/logout")
+def test_google_takes_over_an_unverified_password_account_with_that_email(google, settings):
+    """Pre-hijacking: anyone can register someone else's address (emails aren't verified). When the
+    real owner proves it through Google, the squatter's password and sessions must stop working."""
+    squatter = TestClient(google.app, headers={"Origin": ORIGIN})
+    register(squatter, email="ravi@example.com", name="Ravi")
+    assert squatter.get("/api/auth/session").json()
+
     state = start(google)
     respx.post(TOKEN_URL).respond(json={"access_token": "at"})
     respx.get(USERINFO_URL).respond(json=profile())
     finish(google, state)
-    assert google.get("/api/auth/session").json()["name"] == "Ravi"
+    assert google.get("/api/auth/session").json()["email"] == "ravi@example.com"
+
+    assert squatter.get("/api/auth/session").json() is None  # old sessions are gone
+    r = squatter.post("/api/auth/login", json={"email": "ravi@example.com", "password": "correct-horse"})
+    assert r.status_code == 401  # and the password no longer works
 
 
 @respx.mock
