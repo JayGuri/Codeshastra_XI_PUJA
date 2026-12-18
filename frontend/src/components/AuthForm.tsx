@@ -47,7 +47,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const next = safeNext(params.get("next"));
   const google = useMeta().data?.google_auth;
-  const googleFailed = params.get("error") === "google";
+  const googleError = params.get("error");
 
   const set = (k: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setF({ ...f, [k]: e.target.value });
@@ -84,7 +84,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
-      {googleFailed && !formError && <Alert title="Google sign-in didn't finish">Try again, or use your email and password below.</Alert>}
+      {googleError === "google" && !formError && <Alert title="Google sign-in didn't finish">Try again, or use your email and password below.</Alert>}
+      {googleError === "google-password" && !formError && (
+        <Alert title="This email already has a password">Sign in with your email and password below.</Alert>
+      )}
       {google && (
         <>
           {/* A full page load, not fetch: Google's consent screen needs the browser. */}

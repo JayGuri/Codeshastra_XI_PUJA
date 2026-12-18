@@ -188,8 +188,12 @@ async def google_callback(request: Request, code: str = "", state: str = "", err
             user = db.scalar(select(User).where(User.email == email))
     elif user.password_hash:
         # Password sign-ups never prove the address, so anyone could have registered this one first
-        # (account pre-hijacking). Google just proved who owns it: they take the account over, and the
-        # password plus every existing session stop working.
+        # (account pre-hijacking). Where Google is the authority for the address (Gmail, or a Workspace
+        # domain it hosts) its owner takes the account over: the password and every session stop working.
+        # For other domains Google's word is weaker, so the owner must sign in with the password instead.
+        domain = email.rsplit("@", 1)[1]
+        if domain not in ("gmail.com", "googlemail.com") and profile.get("hd") != domain:
+            return done("/signin?error=google-password")
         user.password_hash = ""
         db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
         db.commit()

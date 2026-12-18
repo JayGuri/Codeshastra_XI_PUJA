@@ -57,18 +57,31 @@ def test_google_takes_over_an_unverified_password_account_with_that_email(google
     """Pre-hijacking: anyone can register someone else's address (emails aren't verified). When the
     real owner proves it through Google, the squatter's password and sessions must stop working."""
     squatter = TestClient(google.app, headers={"Origin": ORIGIN})
-    register(squatter, email="ravi@example.com", name="Ravi")
+    register(squatter, email="ravi@gmail.com", name="Ravi")
     assert squatter.get("/api/auth/session").json()
 
     state = start(google)
     respx.post(TOKEN_URL).respond(json={"access_token": "at"})
-    respx.get(USERINFO_URL).respond(json=profile())
+    respx.get(USERINFO_URL).respond(json=profile(email="Ravi@gmail.com"))
     finish(google, state)
-    assert google.get("/api/auth/session").json()["email"] == "ravi@example.com"
+    assert google.get("/api/auth/session").json()["email"] == "ravi@gmail.com"
 
     assert squatter.get("/api/auth/session").json() is None  # old sessions are gone
-    r = squatter.post("/api/auth/login", json={"email": "ravi@example.com", "password": "correct-horse"})
+    r = squatter.post("/api/auth/login", json={"email": "ravi@gmail.com", "password": "correct-horse"})
     assert r.status_code == 401  # and the password no longer works
+
+
+@respx.mock
+def test_google_does_not_take_over_a_password_account_outside_googles_domains(google, settings):
+    owner = TestClient(google.app, headers={"Origin": ORIGIN})
+    register(owner, email="ravi@example.com", name="Ravi")
+    state = start(google)
+    respx.post(TOKEN_URL).respond(json={"access_token": "at"})
+    respx.get(USERINFO_URL).respond(json=profile())
+    r = finish(google, state)
+    assert r.headers["location"] == "/signin?error=google-password"
+    assert google.get("/api/auth/session").json() is None
+    assert owner.get("/api/auth/session").json()  # untouched
 
 
 @respx.mock
