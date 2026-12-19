@@ -33,6 +33,7 @@ class FakeLLM:
         self.calls: list[tuple[str, str]] = []
         self.refinement: dict | None = None
         self.fail: set[str] = set()
+        self.same_every_day = False  # True: behave like a model that ignores "don't repeat places"
 
     async def json(self, system, user, model, name):
         from app.services.llm import LLMError
@@ -49,16 +50,20 @@ class FakeLLM:
                 "lodging": [{"name": "Hotel Real", "area": "C-Scheme", "est_cost_per_night": 5000, "why": "Central"}],
                 "tips": ["Bargain politely"], "packing": ["Sunscreen"]})
         if name == "day_plan":
+            n = int(user.split("Plan DAY ")[1].split(" ")[0])
+            pre = "" if self.same_every_day else ["", "Zephyr ", "Quokka "][(n - 1) % 3]  # distinct places per day
             return DayDraft.model_validate({"items": [
-                {"start_time": "13:00", "duration_minutes": 60, "title": "Lunch", "place_name": "Real Cafe",
+                {"start_time": "13:00", "duration_minutes": 60, "title": "Lunch", "place_name": f"{pre}Real Cafe",
                  "category": "food", "description": "Thali", "est_cost_per_person": 500},
-                {"start_time": "09:00", "duration_minutes": 240, "title": "Fort", "place_name": "Amber Fort",
+                {"start_time": "09:00", "duration_minutes": 240, "title": "Fort", "place_name": f"{pre}Amber Fort",
                  "category": "sight", "description": "Views", "est_cost_per_person": 1000},
-                {"start_time": "15:00", "duration_minutes": 60, "title": "Mystery", "place_name": "Imaginary Palace",
-                 "category": "sight", "description": "?", "est_cost_per_person": 0},
-                {"start_time": "17:00", "duration_minutes": 60, "title": "Fort again", "place_name": "amber fort",
-                 "category": "sight", "description": "dup", "est_cost_per_person": 999},
-                {"start_time": "19:00", "duration_minutes": 60, "title": "Bazaar", "place_name": "Flaky Bazaar",
+                {"start_time": "15:00", "duration_minutes": 60, "title": "Mystery",
+                 "place_name": f"{pre}Imaginary Palace", "category": "sight", "description": "?",
+                 "est_cost_per_person": 0},
+                {"start_time": "17:00", "duration_minutes": 60, "title": "Fort again",
+                 "place_name": f"{pre}amber fort", "category": "sight", "description": "dup",
+                 "est_cost_per_person": 999},
+                {"start_time": "19:00", "duration_minutes": 60, "title": "Bazaar", "place_name": f"{pre}Flaky Bazaar",
                  "category": "shopping", "description": "x", "est_cost_per_person": 0},
             ]})
         if name == "refinement":

@@ -13,7 +13,6 @@ def test_generation_produces_verified_budgeted_itinerary(ready_trip, fake_llm):
     fort, _, mystery, flaky = day["items"]
     assert flaky["unchecked"] and not flaky["verified"]
     assert any("map service was unavailable, so 3 places" in w for w in itin["warnings"])
-    assert any(w.startswith("Visited on more than one day: Amber Fort") for w in itin["warnings"])
     assert fort["verified"] and fort["location"]
     assert not mystery["verified"] and mystery["location"] is None
     assert any(w.startswith("3 places could not be found") for w in itin["warnings"])
@@ -26,7 +25,8 @@ def test_generation_produces_verified_budgeted_itinerary(ready_trip, fake_llm):
     assert "Culture & history" in outline_prompt and "vegetarian" in outline_prompt
     day3 = [u for n, u in fake_llm.calls if n == "day_plan"][2]
     # restaurants and shops count as used too
-    assert "do NOT include them again: Real Cafe, Amber Fort, Imaginary Palace, Flaky Bazaar." in day3
+    assert "do NOT include them again: Real Cafe, Amber Fort, Imaginary Palace, Flaky Bazaar, Zephyr Real Cafe" in day3
+    assert day["items"][1]["title"] == "Lunch at Real Cafe"  # every meal names its venue
     assert t["progress"]["stage"] == "done"
 
 
@@ -133,3 +133,36 @@ def test_no_llm_configured_returns_503(client, app):
     app.state.settings.llm_provider = ""
     r = client.post("/api/trips", json=trip_body())
     assert r.status_code == 503 and r.json()["error"]["code"] == "llm_unavailable"
+
+
+def test_repeated_places_are_asked_again_then_dropped(client, fake_llm):
+    """A model that keeps reusing places: each later day is asked once more, then repeats are cut."""
+    fake_llm.same_every_day = True
+    register(client)
+    tid = client.post("/api/trips", json=trip_body()).json()["id"]
+    t = wait_ready(client, tid)
+    names = [[i["place_name"] for i in d["items"]] for d in t["itinerary"]["days"]]
+    assert names[0] == ["Amber Fort", "Real Cafe", "Imaginary Palace", "Flaky Bazaar"]
+    assert names[1] == names[2] == []
+    prompts_ = [u for n, u in fake_llm.calls if n == "day_plan"]
+    assert len(prompts_) == 5 and "Your previous answer reused places" in prompts_[2]
+
+
+def test_same_place_catches_spelling_and_area_variants():
+    from app.services.planner import same_place
+
+    assert same_place("Café Chocolatti, Calangute", "Cafe Chocolatti, Anjuna")
+    assert same_place("Club Cabana", "Club Cubana")
+    assert same_place("The Fat Fish", "Fat Fish Goa")
+    assert not same_place("Baga Beach", "Calangute Beach")
+    assert not same_place("Anjuna Beach", "Vagator Beach")
+
+
+def test_breakfast_at_the_hotel_may_repeat():
+    from app.schemas import ItemDraft
+    from app.services.planner import build_items
+
+    meal = dict(start_time="08:00", duration_minutes=45, category="food", description="x", est_cost_per_person=0)
+    items = build_items(2, [ItemDraft(title="Hotel breakfast", place_name="Casa De Goa", **meal)],
+                        used=["Casa De Goa"], stays=["Casa De Goa"])
+    assert [i.title for i in items] == ["Breakfast at Casa De Goa"]

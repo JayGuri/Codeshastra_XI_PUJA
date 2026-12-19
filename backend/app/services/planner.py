@@ -3,7 +3,10 @@
 import asyncio
 import contextlib
 import logging
+import re
+import unicodedata
 from datetime import timedelta
+from difflib import SequenceMatcher
 
 import httpx
 from sqlalchemy import select
@@ -57,14 +60,51 @@ def _hhmm(minutes: int) -> str:
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
-def build_items(day_no: int, drafts: list[ItemDraft]) -> list[Item]:
-    """Sort by time and push overlapping items later so the schedule is feasible."""
-    seen, unique = set(), []
-    for d in drafts:  # small models repeat places within a day
-        key = d.place_name.strip().lower()
-        if key not in seen:
-            seen.add(key)
-            unique.append(d)
+def place_key(name: str) -> str:
+    """'Café Chocolatti, Calangute' and 'Cafe Chocolatti, Anjuna' are one place: drop the area after
+    the comma, accents, punctuation and a leading 'the'."""
+    s = unicodedata.normalize("NFKD", name.split(",")[0]).encode("ascii", "ignore").decode().lower()
+    s = " ".join(re.sub(r"[^a-z0-9]+", " ", s).split())
+    return s.removeprefix("the ")
+
+
+def same_place(a: str, b: str) -> bool:
+    """Exact after normalising, one name extending the other ('Fat Fish' / 'Fat Fish Goa'), or a
+    near spelling ('Club Cabana' / 'Club Cubana')."""
+    a, b = place_key(a), place_key(b)
+    return (a == b or a.startswith(b + " ") or b.startswith(a + " ")
+            or SequenceMatcher(None, a, b).ratio() >= 0.85)
+
+
+def repeated_items(drafts: list[ItemDraft], used: list[str], stays: list[str]) -> list[ItemDraft]:
+    """Items that revisit a place from another day or earlier today. Transport, rest and the group's
+    own lodging (breakfast at the hotel every morning) may repeat."""
+    seen, out = list(used), []
+    for d in drafts:
+        if d.category in ("transport", "rest") or any(same_place(d.place_name, s) for s in stays):
+            continue
+        if any(same_place(d.place_name, s) for s in seen):
+            out.append(d)
+        else:
+            seen.append(d.place_name)
+    return out
+
+
+def _named_meal(d: ItemDraft) -> ItemDraft:
+    """A meal's title names where it is ('Hearty Breakfast' becomes 'Breakfast at Cafe X')."""
+    place = d.place_name.split(",")[0].strip()
+    if d.category != "food" or place_key(place) in place_key(d.title):
+        return d
+    m = _minutes(d.start_time)
+    meal = "Breakfast" if m < 11 * 60 else "Lunch" if m < 16 * 60 else "Dinner"
+    return d.model_copy(update={"title": f"{meal} at {place}"[:100]})
+
+
+def build_items(day_no: int, drafts: list[ItemDraft], used: list[str] = (), stays: list[str] = ()) -> list[Item]:
+    """Drop repeated places, name every meal's venue, sort by time and push overlapping items later
+    so the schedule is feasible."""
+    dupes = repeated_items(drafts, list(used), list(stays))
+    unique = [_named_meal(d) for d in drafts if not any(d is x for x in dupes)]
     ordered = sorted(unique, key=lambda d: _minutes(d.start_time))
     items, cursor = [], 0
     for i, d in enumerate(ordered, 1):
@@ -236,28 +276,38 @@ class Planner:
         slots = asyncio.Semaphore(self.s.llm_concurrency)
 
         used: list[str] = []  # with concurrency 1 each day sees every earlier day's places
+        stays = [ld.name for ld in plan.lodging]
 
         async def plan_day(n: int) -> DayDraft:
             nonlocal done
             date_n = req.start_date + timedelta(days=n - 1)
             async with slots:
-                draft = await self.llm.json(prompts.SYSTEM, prompts.day(
-                    req, dest.country, plan, n, weather.get(date_n), guide_text, daily_spend, list(used)),
-                    DayDraft, "day_plan")
+                prompt = prompts.day(req, dest.country, plan, n, weather.get(date_n), guide_text,
+                                     daily_spend, list(used))
+                draft = await self.llm.json(prompts.SYSTEM, prompt, DayDraft, "day_plan")
+                # only clashes with earlier days are worth another call; same-day doubles are just dropped
+                dupes = [d for d in repeated_items(draft.items, used, stays)
+                         if any(same_place(d.place_name, u) for u in used)]
+                if dupes:  # one more try with the clash spelled out; leftovers are dropped later
+                    log.info("day %d repeated %s; asking again", n, [d.place_name for d in dupes])
+                    draft = await self.llm.json(prompts.SYSTEM, prompt + prompts.no_repeats(dupes), DayDraft,
+                                                "day_plan")
                 for i in draft.items:
-                    if i.category not in ("transport", "rest") and i.place_name.lower() not in map(str.lower, used):
+                    if (i.category not in ("transport", "rest") and not repeated_items([i], used, stays)
+                            and not any(same_place(i.place_name, s) for s in stays)):
                         used.append(i.place_name)
             done += 1
             self._progress(trip_id, "planning_days", f"Planned {done} of {total} days", done, total)
             return draft
 
         day_drafts = await asyncio.gather(*(plan_day(n) for n in range(1, total + 1)))
-        days = [
-            Day(day=o.day, date=req.start_date + timedelta(days=o.day - 1), theme=o.theme,
-                area=o.area, weather=weather.get(req.start_date + timedelta(days=o.day - 1)),
-                items=build_items(o.day, dd.items))
-            for o, dd in zip(plan.days, day_drafts, strict=True)
-        ]
+        days, seen = [], []  # last line of defence: drop anything still repeated across days
+        for o, dd in zip(plan.days, day_drafts, strict=True):
+            items = build_items(o.day, dd.items, seen, stays)
+            seen += [i.place_name for i in items if i.category not in ("transport", "rest")]
+            days.append(Day(day=o.day, date=req.start_date + timedelta(days=o.day - 1), theme=o.theme,
+                            area=o.area, weather=weather.get(req.start_date + timedelta(days=o.day - 1)),
+                            items=items))
 
         self._progress(trip_id, "verifying", "Checking every place on the map and finding photos", total, total)
         days, lodging, cover = await asyncio.gather(
