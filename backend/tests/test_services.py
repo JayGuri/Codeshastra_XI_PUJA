@@ -185,8 +185,11 @@ async def test_llm_falls_back_to_json_mode_when_schema_is_refused():
 
 
 @respx.mock
-async def test_llm_reports_quota_when_backup_also_fails():
+async def test_llm_reports_quota_when_backup_also_fails(monkeypatch):
     """Primary out of quota and the backup broken: say quota, and keep each provider's reason."""
+    async def no_sleep(s):
+        pass
+    monkeypatch.setattr("app.services.llm.asyncio.sleep", no_sleep)
     respx.post("https://gemini/v1/chat/completions").respond(429, json={})
     respx.post("https://groq/v1/chat/completions").respond(401, json={"error": {"message": "Invalid API Key"}})
     fallbacks = json.dumps([{"base_url": "https://groq/v1", "model": "llama", "api_key": "g"}])
@@ -240,4 +243,30 @@ async def test_llm_waits_out_a_per_minute_limit_on_every_provider(monkeypatch):
                            llm_fallbacks=fallbacks, **S), http)
         out = await llm.json("sys", "user", DayDraft, "day_plan")
     assert len(out.items) == 2 and primary.call_count == 2
-    assert 30 in waits
+    assert 31 in waits  # no hint: the default wait, plus a second of slack
+
+
+@respx.mock
+async def test_llm_uses_the_providers_retry_hint_and_skips_waiting_on_daily_limits(monkeypatch):
+    waits = []
+
+    async def no_sleep(s):
+        waits.append(s)
+    monkeypatch.setattr("app.services.llm.asyncio.sleep", no_sleep)
+    good = {"choices": [{"message": {"content": json.dumps({"items": [ITEM, ITEM]})}}]}
+    minute = {"error": {"message": "You exceeded your current quota. Please retry in 12.5s."}}
+    respx.post("https://gemini/v1/chat/completions").mock(
+        side_effect=[httpx.Response(429, json=minute), httpx.Response(200, json=good)])
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="https://gemini/v1", **S), http)
+        await llm.json("sys", "user", DayDraft, "day_plan")
+    assert waits == [12.5]
+
+    waits.clear()
+    daily = {"error": {"message": "Quota exceeded for GenerateRequestsPerDayPerProjectPerModel-FreeTier"}}
+    respx.post("https://gemini/v1/chat/completions").mock(return_value=httpx.Response(429, json=daily))
+    async with httpx.AsyncClient() as http:
+        llm = LLM(Settings(llm_provider="openai", llm_base_url="https://gemini/v1", **S), http)
+        with pytest.raises(LLMQuotaError) as err:
+            await llm.json("sys", "user", DayDraft, "day_plan")
+    assert err.value.daily and waits == []  # waiting a minute can't fix a daily limit

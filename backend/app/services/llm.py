@@ -21,8 +21,8 @@ from pydantic import BaseModel, ValidationError
 
 from ..config import Settings
 
-QUOTA_ROUNDS = 3  # ponytail: fixed wait; a daily limit costs ~2 extra minutes before the trip fails
-QUOTA_WAIT_S = 30
+QUOTA_ROUNDS = 4  # rounds over every provider while one is only rate-limited per minute
+QUOTA_WAIT_S = 30  # when the provider gives no "retry in Ns" hint
 
 log = logging.getLogger("safarnama.llm")
 T = TypeVar("T", bound=BaseModel)
@@ -34,6 +34,26 @@ class LLMError(Exception):
 
 class LLMQuotaError(LLMError):
     """The provider refused for rate limit or daily quota (HTTP 429)."""
+
+    def __init__(self, msg: str, daily: bool = False, wait: float | None = None):
+        super().__init__(msg)
+        self.daily, self.wait = daily, wait
+
+
+def _retry_after(r: httpx.Response) -> float | None:
+    """Seconds the provider asks us to wait: the Retry-After header (Groq: "7.5"), else the hint in
+    the error text (Gemini: "Please retry in 37.4s.", Groq: "Please try again in 820ms")."""
+    try:
+        return float(r.headers.get("retry-after", ""))
+    except ValueError:
+        pass
+    m = re.search(r"(?:retry|try again) in ([\d.]+)\s*(ms|s)\b", r.text, re.I)
+    return float(m[1]) / (1000 if m[2].lower() == "ms" else 1) if m else None
+
+
+def _is_daily(r: httpx.Response) -> bool:
+    """Daily quotas (Gemini quota ids like ...PerDay...) don't reset by waiting a minute."""
+    return bool(re.search(r"per.?day|daily", r.text, re.I))
 
 
 def inline_refs(schema: dict) -> dict:
@@ -98,7 +118,7 @@ class LLM:
     async def _call(self, system: str, user: str, schema: dict, name: str) -> dict:
         providers = self._providers()
         for round_ in range(QUOTA_ROUNDS):
-            failures, quota, all_quota = [], False, True
+            failures, quota, waits = [], False, []
             for i, p in enumerate(providers):
                 try:
                     return await self._call_one(p, system, user, schema, name,
@@ -106,17 +126,21 @@ class LLM:
                 except LLMError as exc:
                     log.warning("llm %s:%s failed: %s", p["kind"], p["model"], exc)
                     failures.append(f"{p['model']}: {exc}")
-                    is_quota = isinstance(exc, LLMQuotaError)
-                    quota |= is_quota
-                    all_quota &= is_quota
-            # Every provider rate-limited: free tiers count per minute, so wait the window out and
-            # go round again rather than fail a trip that is half planned.
-            if not all_quota or round_ == QUOTA_ROUNDS - 1:
+                    if isinstance(exc, LLMQuotaError):
+                        quota = True
+                        if not exc.daily:
+                            waits.append(exc.wait or QUOTA_WAIT_S)
+            # A provider that is only rate-limited per minute will answer again shortly: wait for the
+            # soonest one and go round again rather than fail a trip that is half planned.
+            if not waits or round_ == QUOTA_ROUNDS - 1:
                 break
-            log.info("llm: every provider rate-limited; waiting %ss", QUOTA_WAIT_S)
-            await asyncio.sleep(QUOTA_WAIT_S)
+            wait = min(min(waits) + 1, 60)
+            log.info("llm: rate-limited; waiting %.0fs before round %d", wait, round_ + 2)
+            await asyncio.sleep(wait)
         # Out of quota anywhere is what the user can act on (wait), so it wins the message.
-        raise (LLMQuotaError if quota else LLMError)("; ".join(failures))
+        if quota:
+            raise LLMQuotaError("; ".join(failures), daily=not waits)
+        raise LLMError("; ".join(failures))
 
     async def _call_one(self, p: dict, system, user, schema, name, retry: bool) -> dict:
         """One provider. With `retry`, transient failures are retried with backoff; without it
@@ -133,18 +157,15 @@ class LLM:
                 return out
             except httpx.HTTPStatusError as exc:
                 status = exc.response.status_code
-                if status in (429, 500, 502, 503, 504, 529) and attempt < tries - 1:
-                    # Honour Retry-After when given; free tiers often need ~a minute.
-                    try:  # Groq sends fractional seconds, e.g. "7.5"
-                        wait = min(float(exc.response.headers.get("retry-after", "")), 60)
-                    except ValueError:
-                        wait = 10 * (attempt + 1)
-                    await asyncio.sleep(wait)
+                daily = status == 429 and _is_daily(exc.response)
+                if status in (429, 500, 502, 503, 504, 529) and not daily and attempt < tries - 1:
+                    await asyncio.sleep(min(_retry_after(exc.response) or 10 * (attempt + 1), 60))
                     continue
-                detail = exc.response.text[:200].replace("\n", " ")
+                detail = exc.response.text[:300].replace("\n", " ")
                 log.warning("llm %s %s http %s: %s", label, name, status, detail)
                 if status == 429:
-                    raise LLMQuotaError("rate limit or quota reached") from exc
+                    raise LLMQuotaError("daily quota reached" if daily else "rate limit reached",
+                                        daily=daily, wait=_retry_after(exc.response)) from exc
                 raise LLMError(f"HTTP {status} {detail}") from exc
             except (httpx.TimeoutException, httpx.TransportError) as exc:
                 if attempt < tries - 1:

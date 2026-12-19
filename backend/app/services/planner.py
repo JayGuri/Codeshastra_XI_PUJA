@@ -181,8 +181,9 @@ class Planner:
                 message = str(exc)
             elif isinstance(exc, LLMQuotaError):
                 log.warning("generation %s: llm quota: %s", trip_id, exc)
-                message = ("The AI provider's free quota is used up for now. "
-                           "Please try again in a few minutes, or tomorrow if the daily limit was reached.")
+                message = ("The AI planner has reached its daily limit. Please try again tomorrow."
+                           if exc.daily else
+                           "The AI planner is busy right now. Please press retry in a minute.")
             elif isinstance(exc, LLMError):
                 log.warning("generation %s: llm error: %s", trip_id, exc)
                 message = "The AI planner couldn't produce a valid plan. Please try again."
